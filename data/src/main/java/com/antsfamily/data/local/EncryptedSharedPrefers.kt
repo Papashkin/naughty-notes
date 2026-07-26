@@ -17,6 +17,8 @@ private const val SECRET_KEY_ALGORITHM = "PBKDF2WithHmacSHA256"
 private const val SECRET_PIN_HASH = "pin_hash"
 private const val SECRET_PIN_SALT = "pin_salt"
 
+private const val BIOMETRICS_ENABLED = "biometrics_enabled"
+
 @Suppress("DEPRECATION")
 class EncryptedSharedPrefers @Inject constructor(context: Context) {
 

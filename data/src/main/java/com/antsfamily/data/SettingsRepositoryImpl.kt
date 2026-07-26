@@ -67,4 +67,12 @@ class SettingsRepositoryImpl @Inject constructor(
     override fun getAppVersion(): String? {
         return appVersionSource.getAppVersion()
     }
+
+    override fun getIsBiometricsEnabled(): Boolean {
+        return settingsStore.getIsBiometricsEnabled()
+    }
+
+    override fun setIsBiometricsEnabled(isEnabled: Boolean) {
+        settingsStore.setIsBiometricsEnabled(isEnabled)
+    }
 }
