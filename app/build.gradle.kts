@@ -48,6 +48,7 @@ android {
 
 dependencies {
     implementation(project(":domain"))
+    implementation(project(":core"))
     implementation(project(":data"))
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
