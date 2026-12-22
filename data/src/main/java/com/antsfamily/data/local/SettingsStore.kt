@@ -22,10 +22,12 @@ class SettingsStore @Inject constructor(
             securePrefs.getPrefs().observeChanges(),
         ) { _, _ ->
             val isPinSet = securePrefs.isPinSet()
+            val isBiometricsSet = getIsBiometricsEnabled()
             val darkMode = getDarkModeEnabled()
             Log.d("SettingsStore", "preferences: $isPinSet and $darkMode")
             SettingsPreferencesModel(
                 isPinCodeSet = isPinSet,
+                isBiometricsSet = isBiometricsSet,
                 isDarkMode = darkMode,
             )
         }.distinctUntilChanged()
@@ -69,9 +71,19 @@ class SettingsStore @Inject constructor(
         .getPrefs()
         .getLong(KEY_SETTINGS_LOCK_TIMESTAMP, 0L)
 
+    fun setIsBiometricsEnabled(isEnabled: Boolean) = sharedPrefs.editAndCommit {
+        it.putBoolean(KEY_SETTINGS_BIOMETRICS_ENABLED, isEnabled)
+    }
+
+    fun getIsBiometricsEnabled(): Boolean = sharedPrefs
+        .getPrefs()
+        .getBoolean(KEY_SETTINGS_BIOMETRICS_ENABLED, false)
+
+
     companion object {
         private const val KEY_SETTINGS_IS_DARK_MODE = "key_settings_is_dark_mode"
         private const val KEY_SETTINGS_LOCK_TIMESTAMP = "key_settings_lock_timestamp"
+        private const val KEY_SETTINGS_BIOMETRICS_ENABLED = "key_settings_biometrics_enabled"
     }
 }
 

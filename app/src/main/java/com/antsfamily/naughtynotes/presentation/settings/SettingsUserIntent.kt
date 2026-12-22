@@ -6,4 +6,6 @@ sealed class SettingsIntent {
     data object ChangePin : SettingsIntent()
     data class SwitchTheme(val isDarkMode: Boolean) : SettingsIntent()
     data object HidePinCodeDialog : SettingsIntent()
+    data object PromptEnableBiometrics : SettingsIntent()
+    data class SetBiometrics(val isEnabled: Boolean) : SettingsIntent()
 }

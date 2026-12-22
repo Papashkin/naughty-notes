@@ -48,6 +48,7 @@ android {
 
 dependencies {
     implementation(project(":domain"))
+    implementation(project(":core"))
     implementation(project(":data"))
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
@@ -56,6 +57,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
+    implementation(libs.biometrics)
+    implementation(libs.biometrics.compose)
     implementation(libs.compose.material.icons)
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)

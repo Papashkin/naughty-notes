@@ -15,4 +15,7 @@ interface SettingsRepository {
     fun setLockTimestamp(timestamp: Long)
     fun getLockTimestamp(): Long
     fun getAppVersion(): String?
+
+    fun setIsBiometricsEnabled(isEnabled: Boolean)
+    fun getIsBiometricsEnabled(): Boolean
 }

@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.antsfamily.domain.ObserveSettingsUseCase
 import com.antsfamily.domain.RemovePinCodeUseCase
+import com.antsfamily.domain.SetBiometricsEnabledUseCase
 import com.antsfamily.domain.SetDarkThemeUseCase
 import com.antsfamily.domain.model.toType
+import com.antsfamily.naughtynotes.core.biometrics.AppBiometricManager
 import com.antsfamily.naughtynotes.ui.theme.AppThemeSwitcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
@@ -26,19 +28,25 @@ import kotlin.time.Duration.Companion.seconds
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     observeSettingsUseCase: ObserveSettingsUseCase,
+    appBiometricManager: AppBiometricManager,
     private val removePinCodeUseCase: RemovePinCodeUseCase,
     private val setDarkThemeUseCase: SetDarkThemeUseCase,
+    private val setBiometricsEnabledUseCase: SetBiometricsEnabledUseCase,
     private val themeSwitcher: AppThemeSwitcher,
 ) : ViewModel() {
 
     private val intents = MutableSharedFlow<SettingsIntent>()
     private val setPinCodeDialogVisibility = MutableStateFlow<Boolean>(false)
+    private val isBiometricsAvailable = appBiometricManager.isAvailable()
 
     private val _navigateToStatisticsEvent = MutableSharedFlow<Unit>()
     val navigateToStatisticsEvent: SharedFlow<Unit> = _navigateToStatisticsEvent.asSharedFlow()
 
     private val _navigateToChangePinEvent = MutableSharedFlow<Unit>()
     val navigateToChangePinEvent: SharedFlow<Unit> = _navigateToChangePinEvent.asSharedFlow()
+
+    private val _promptBiometricEvent = MutableSharedFlow<Unit>()
+    val promptBiometricEvent: SharedFlow<Unit> = _promptBiometricEvent.asSharedFlow()
 
     val state: StateFlow<SettingsUiState> =
         combine(
@@ -47,13 +55,17 @@ class SettingsViewModel @Inject constructor(
         ) { settings, isPinCodeDialogVisible ->
             if (isPinCodeDialogVisible) {
                 SettingsUiState.Loaded.PinCodeDialog(
-                    isAppProtected = settings.preferences.isPinCodeSet,
+                    isPinEnabled = settings.preferences.isPinCodeSet,
+                    isBiometricsEnabled = settings.preferences.isBiometricsSet,
+                    isBiometricsAvailable = isBiometricsAvailable,
                     isDarkMode = settings.preferences.isDarkMode,
                     appVersion = settings.appVersion,
                 )
             } else {
                 SettingsUiState.Loaded.Content(
-                    isAppProtected = settings.preferences.isPinCodeSet,
+                    isPinEnabled = settings.preferences.isPinCodeSet,
+                    isBiometricsEnabled = settings.preferences.isBiometricsSet,
+                    isBiometricsAvailable = isBiometricsAvailable,
                     isDarkMode = settings.preferences.isDarkMode,
                     appVersion = settings.appVersion,
                 )
@@ -93,6 +105,10 @@ class SettingsViewModel @Inject constructor(
             is SettingsIntent.SwitchTheme -> onThemeChanged(intent.isDarkMode)
             is SettingsIntent.ChangePinCode -> onPinChanged(intent.isEnabled)
             is SettingsIntent.HidePinCodeDialog -> setPinCodeDialogVisibility.emit(false)
+            is SettingsIntent.PromptEnableBiometrics -> {
+                _promptBiometricEvent.emit(Unit)
+            }
+            is SettingsIntent.SetBiometrics -> onBiometricsSet(intent.isEnabled)
         }
     }
 
@@ -113,11 +129,17 @@ class SettingsViewModel @Inject constructor(
         if (!isEnabled) {
             try {
                 removePinCodeUseCase()
-            } catch (e: Exception) {
+                setBiometricsEnabledUseCase(false)
+            } catch (_: Exception) {
                 // Handle error
                 return
             }
         }
         setPinCodeDialogVisibility.emit(isEnabled)
     }
+
+    private fun onBiometricsSet(isEnabled: Boolean) {
+        setBiometricsEnabledUseCase(isEnabled)
+    }
+
 }

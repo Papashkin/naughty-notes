@@ -1,5 +1,8 @@
 package com.antsfamily.naughtynotes.presentation.splash
 
+import androidx.biometric.AuthenticationRequest
+import androidx.biometric.AuthenticationResult
+import androidx.biometric.compose.rememberAuthenticationLauncher
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -32,6 +35,16 @@ fun SplashScreen(
     showLockSnackbar: (String) -> Unit,
     showErrorSnackbar: (ErrorType) -> Unit,
 ) {
+    val launcher = rememberAuthenticationLauncher { result ->
+        when (result) {
+            is AuthenticationResult.Success ->
+                viewModel.onBiometricSucceed()
+
+            is AuthenticationResult.Error,
+            is AuthenticationResult.CustomFallbackSelected,
+                -> viewModel.onBiometricFailed()
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.navigationToHomeFlow.collect {
@@ -51,6 +64,18 @@ fun SplashScreen(
     LaunchedEffect(Unit) {
         viewModel.showErrorSnackbarFlow.collect {
             showErrorSnackbar(it)
+        }
+    }
+    LaunchedEffect(Unit) {
+        viewModel.showBiometricPromptFlow.collect {
+            launcher.launch(
+                AuthenticationRequest.biometricRequest(
+                    title = "Enable biometrics",
+                    AuthenticationRequest.Biometric.Fallback.DeviceCredential,
+                ) {
+                    setSubtitle("Verify your identity")
+                }
+            )
         }
     }
 

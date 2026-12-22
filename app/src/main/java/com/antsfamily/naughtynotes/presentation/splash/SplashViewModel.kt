@@ -3,7 +3,7 @@ package com.antsfamily.naughtynotes.presentation.splash
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.antsfamily.domain.GetIsPinSetUseCase
+import com.antsfamily.domain.GetSecuritySettingsUseCase
 import com.antsfamily.domain.VerifyAppLockedUseCase
 import com.antsfamily.domain.model.ErrorType
 import com.antsfamily.domain.model.UseCaseResult
@@ -19,15 +19,16 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SplashViewModel @Inject constructor(
-    private val getIsPinSetUseCase: GetIsPinSetUseCase,
     private val verifyAppLockedUseCase: VerifyAppLockedUseCase,
+    private val getSecuritySettingsUseCase: GetSecuritySettingsUseCase,
 ) : ViewModel() {
 
     private val _navigationToHomeFlow = MutableSharedFlow<Unit>()
     val navigationToHomeFlow: SharedFlow<Unit> = _navigationToHomeFlow.asSharedFlow()
 
     private val _navigationToPinVerificationFlow = MutableSharedFlow<Unit>()
-    val navigationToPinVerificationFlow: SharedFlow<Unit> = _navigationToPinVerificationFlow.asSharedFlow()
+    val navigationToPinVerificationFlow: SharedFlow<Unit> =
+        _navigationToPinVerificationFlow.asSharedFlow()
 
     private val _showAppLockSnackbarFlow = MutableSharedFlow<String>()
     val showAppLockSnackbarFlow: SharedFlow<String> = _showAppLockSnackbarFlow.asSharedFlow()
@@ -35,8 +36,29 @@ class SplashViewModel @Inject constructor(
     private val _showErrorSnackbarFlow = MutableSharedFlow<ErrorType>()
     val showErrorSnackbarFlow: SharedFlow<ErrorType> = _showErrorSnackbarFlow.asSharedFlow()
 
+    private val _showBiometricPromptFlow = MutableSharedFlow<Unit>()
+    val showBiometricPromptFlow: SharedFlow<Unit> = _showBiometricPromptFlow.asSharedFlow()
+
+    var isPinAvailable: Boolean = false
+
     init {
         verifyAppLocked()
+    }
+
+    fun onBiometricSucceed() {
+        viewModelScope.launch {
+            _navigationToHomeFlow.emit(Unit)
+        }
+    }
+
+    fun onBiometricFailed() {
+        viewModelScope.launch {
+            if (isPinAvailable) {
+                _navigationToPinVerificationFlow.emit(Unit)
+            } else {
+                _navigationToHomeFlow.emit(Unit)
+            }
+        }
     }
 
     private fun verifyAppLocked() = viewModelScope.launch {
@@ -53,7 +75,7 @@ class SplashViewModel @Inject constructor(
         if (isLocked) {
             handleAppIsLocked(remainTime)
         } else {
-            getIsPinSet()
+            getSecuritySettings()
         }
     }
 
@@ -65,16 +87,21 @@ class SplashViewModel @Inject constructor(
         _showAppLockSnackbarFlow.emit(remainTime.toMinutesString())
     }
 
-    private suspend fun getIsPinSet() {
-        val result = getIsPinSetUseCase()
-        when (result) {
-            is UseCaseResult.Error -> handleErrorPinResult(result.exception)
-            is UseCaseResult.Success -> handleSuccessPinResult(result.data)
-        }
+    private suspend fun getSecuritySettings() {
+        getSecuritySettingsUseCase()
+            .onError { error ->
+                handleErrorPinResult(error)
+            }
+            .onSuccess { result ->
+                handleSuccessPinResult(result)
+            }
     }
 
-    private suspend fun handleSuccessPinResult(isPinSet: Boolean) {
-        if (isPinSet) {
+    private suspend fun handleSuccessPinResult(result: GetSecuritySettingsUseCase.Result) {
+        if (result.isBiometricsEnabled) {
+            isPinAvailable = result.isPinEnabled
+            _showBiometricPromptFlow.emit(Unit)
+        } else if (result.isPinEnabled) {
             _navigationToPinVerificationFlow.emit(Unit)
         } else {
             _navigationToHomeFlow.emit(Unit)

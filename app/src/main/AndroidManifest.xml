@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     package="com.antsfamily.naughtynotes">
 
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
     <application
         android:name="com.antsfamily.naughtynotes.NaughtyNotesApplication"
         android:allowBackup="false"

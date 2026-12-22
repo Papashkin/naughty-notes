@@ -95,6 +95,7 @@
 
     <string name="settings_screen_title">Settings</string>
     <string name="settings_screen_appearance_title">Appearance</string>
+    <string name="settings_screen_settings_biometrics">Biometrics</string>
     <string name="settings_screen_settings_pin">PIN code</string>
     <string name="settings_screen_settings_security">Security</string>
     <string name="settings_screen_settings_dark_mode">Dark mode</string>
