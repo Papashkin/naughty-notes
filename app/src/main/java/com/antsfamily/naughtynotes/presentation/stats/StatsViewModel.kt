@@ -2,20 +2,25 @@ package com.antsfamily.naughtynotes.presentation.stats
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.antsfamily.domain.ObserveNotesUseCase
 import com.antsfamily.domain.model.NoteModel
+import com.antsfamily.domain.model.Other
 import com.antsfamily.domain.model.PracticeLocation
 import com.antsfamily.domain.model.PracticeType
+import com.antsfamily.domain.model.StatInfo
 import com.antsfamily.domain.model.toType
-import com.antsfamily.domain.repository.NoteRepository
 import com.antsfamily.naughtynotes.presentation.stats.model.StatChipType
 import com.antsfamily.naughtynotes.presentation.stats.model.StatsItem
 import com.kizitonwose.calendar.core.yearMonth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
@@ -26,77 +31,53 @@ import javax.inject.Inject
 
 @HiltViewModel
 class StatsViewModel @Inject constructor(
-    private val repository: NoteRepository,
+    observeNotesUseCase: ObserveNotesUseCase,
 ) : ViewModel() {
 
     companion object {
-        private const val STATS_INIT_DELAY = 200L
         private const val TOP_NOTES_AMOUNT = 3
         private const val PERCENTAGE_100 = 100.0
     }
 
-    private val _state: MutableStateFlow<StatsUiState> = MutableStateFlow(StatsUiState.Loading)
-    val state: StateFlow<StatsUiState> get() = _state
+    private val intents = MutableSharedFlow<StatsIntent>()
 
-    private var selectorType: StatChipType = StatChipType.ACTIVITY
+    private val selectedType = MutableStateFlow(StatChipType.ACTIVITY)
 
-    private lateinit var _allNotes: List<NoteModel>
+    val state: StateFlow<StatsUiState> =
+        combine(
+            observeNotesUseCase.invoke(),
+            selectedType
+        ) { notes, type ->
+            StatsUiState.Content(
+                statItems = getStats(notes, type),
+                averageRate = getAverageRate(notes),
+                mostActiveMonth = getMostActiveMonth(notes),
+                activitiesByMonth = getActivitiesByMonth(notes),
+                mostPopularActivity = getMostPopularActivity(notes),
+                mostPopularLocation = getMostPopularLocation(notes)
+            )
+        }.catch {
+            StatsUiState.Error(it.toType())
+        }.stateIn(
+            viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = StatsUiState.Loading,
+        )
 
     init {
-        getNotes()
-    }
-
-    private fun getNotes() = viewModelScope.launch {
-        try {
-            delay(STATS_INIT_DELAY)
-            val notes = repository.getAllNotes()
-            handleAllNotesSuccessResult(notes)
-        } catch (e: Exception) {
-            handleAllNotesErrorResult(e)
+        viewModelScope.launch {
+            intents.collect { intent -> handleIntent(intent) }
         }
     }
 
-    private fun handleAllNotesErrorResult(e: Exception) {
-        _state.value = StatsUiState.Error(e.toType())
-    }
-
-    private fun handleAllNotesSuccessResult(notes: List<NoteModel>) {
-        _allNotes = notes
-        val activitiesByMonth = notes
-            .groupBy { note -> note.date.month }
-            .toSortedMap()
-            .mapKeys { keys -> keys.key.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
-            .mapValues { value -> value.value.size }
-        setStatContent(true, activitiesByMonth)
-    }
-
-    private fun setStatContent(
-        isInitial: Boolean = false,
-        activitiesByMonth: Map<String, Int> = mapOf(),
-    ) = viewModelScope.launch {
-        val statItems = getStats(selectorType)
-
-        if (isInitial) {
-            _state.value = StatsUiState.Content(
-                statItems = statItems,
-                averageRate = getAverageRate(),
-                mostActiveMonth = getMostActiveMonth(),
-                activitiesByMonth = activitiesByMonth,
-                mostPopularActivity = getMostPopularActivity(),
-                mostPopularLocation = getMostPopularLocation()
-            )
-        } else {
-            _state.update {
-                when (it) {
-                    is StatsUiState.Content -> it.copy(statItems = statItems)
-                    else -> it
-                }
-            }
+    fun sendIntent(intent: StatsIntent) {
+        viewModelScope.launch {
+            intents.emit(intent)
         }
     }
 
-    private fun getMostActiveMonth(): String? {
-        val mostActiveMonth = _allNotes
+    private fun getMostActiveMonth(notes: List<NoteModel>): String? {
+        val mostActiveMonth = notes
             .groupBy { it.date.yearMonth }
             .mapValues { (_, notes) -> notes.size }
             .maxByOrNull { it.value }
@@ -104,8 +85,8 @@ class StatsViewModel @Inject constructor(
         return mostActiveMonth?.key?.month?.getDisplayName(TextStyle.FULL, Locale.getDefault())
     }
 
-    private fun getAverageRate(): BigDecimal {
-        val averageRate = _allNotes
+    private fun getAverageRate(notes: List<NoteModel>): BigDecimal {
+        val averageRate = notes
             .map { it.experienceRate }
             .average()
             .toString()
@@ -115,8 +96,8 @@ class StatsViewModel @Inject constructor(
         return averageRate
     }
 
-    private fun getMostPopularActivity(): PracticeType? {
-        val mostPopularActivity = _allNotes
+    private fun getMostPopularActivity(notes: List<NoteModel>): PracticeType? {
+        val mostPopularActivity = notes
             .map { it.types }
             .flatten()
             .groupingBy { it }
@@ -127,8 +108,18 @@ class StatsViewModel @Inject constructor(
         return mostPopularActivity
     }
 
-    private fun getMostPopularLocation(): PracticeLocation? {
-        val mostPopularLocation = _allNotes
+    private fun getActivitiesByMonth(notes: List<NoteModel>): Map<String, Int> {
+        val activitiesByMonth = notes
+            .groupBy { note -> note.date.month }
+            .toSortedMap()
+            .mapKeys { keys -> keys.key.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
+            .mapValues { value -> value.value.size }
+
+        return activitiesByMonth
+    }
+
+    private fun getMostPopularLocation(notes: List<NoteModel>): PracticeLocation? {
+        val mostPopularLocation = notes
             .groupingBy { it.location }
             .eachCount()
             .maxByOrNull { it.value }
@@ -137,72 +128,72 @@ class StatsViewModel @Inject constructor(
         return mostPopularLocation
     }
 
-    private suspend fun getStats(
-        chipType: StatChipType,
-    ) = withContext(Dispatchers.IO) {
-        listOf<StatsItem>()
-//        val allItemsAmount = _allNotes.size
-//
-//        val sortedNotes = _allNotes
-//            .groupBy {
-//                when (chipType) {
-//                    StatChipType.ACTIVITY -> it.type
-//                    StatChipType.PLACE -> it.location
-//                }
-//            }
-//            .toList()
-//            .sortedByDescending { (_, notes) -> notes.size }
-//
-//        if (sortedNotes.size == TOP_NOTES_AMOUNT + 1) {
-//            return@withContext sortedNotes
-//                .map { (type, notes) ->
-//                    StatsItem(
-//                        info = type,
-//                        value = notes.size,
-//                        percent = BigDecimal
-//                            .valueOf(PERCENTAGE_100 * notes.size / allItemsAmount)
-//                            .setScale(1, RoundingMode.HALF_UP)
-//                    )
-//                }
-//                .sortedByDescending { it.percent }
-//        }
-//
-//        val topNotes = sortedNotes.take(TOP_NOTES_AMOUNT)
-//        val otherNotes = sortedNotes.drop(TOP_NOTES_AMOUNT)
-//        val otherNotesSize = otherNotes.sumOf { (_, notes) -> notes.size }
-//
-//        val statItems = topNotes
-//            .map { (type, notes) ->
-//                StatsItem(
-//                    info = type,
-//                    value = notes.size,
-//                    percent = BigDecimal
-//                        .valueOf(PERCENTAGE_100 * notes.size / allItemsAmount)
-//                        .setScale(1, RoundingMode.HALF_UP)
-//                )
-//            }
-//
-//        if (otherNotes.isNotEmpty()) {
-//            statItems + StatsItem(
-//                info = Other,
-//                value = otherNotesSize,
-//                percent = BigDecimal
-//                    .valueOf(PERCENTAGE_100 * otherNotesSize / allItemsAmount)
-//                    .setScale(1, RoundingMode.HALF_UP)
-//            )
-//        } else {
-//            statItems
-//        }
-    }
 
-    fun onIntentCreated(intent: StatsIntent) = viewModelScope.launch {
+    private fun handleIntent(intent: StatsIntent) = viewModelScope.launch {
         when (intent) {
-            is StatsIntent.ShowByType -> onTypeChanged(intent.type)
+            is StatsIntent.ShowByType -> selectedType.emit(intent.type)
         }
     }
 
-    private fun onTypeChanged(type: StatChipType) {
-        selectorType = type
-        setStatContent()
+    private suspend fun getStats(
+        notes: List<NoteModel>,
+        chipType: StatChipType,
+    ): List<StatsItem> = withContext(Dispatchers.IO) {
+        if (notes.isEmpty()) return@withContext emptyList()
+
+        val countsGrouped: List<Pair<StatInfo, Int>> = when (chipType) {
+            StatChipType.ACTIVITY -> {
+                notes.flatMap { it.types }
+                    .groupingBy { it }
+                    .eachCount()
+                    .toList()
+            }
+
+            StatChipType.PLACE -> {
+                notes.groupingBy { it.location }
+                    .eachCount()
+                    .toList()
+            }
+        }.sortedByDescending { it.second }
+
+        val totalItemsCount = countsGrouped.sumOf { it.second }
+        if (totalItemsCount == 0) return@withContext emptyList()
+
+        if (countsGrouped.size == TOP_NOTES_AMOUNT + 1) {
+            return@withContext countsGrouped.map { (info, count) ->
+                StatsItem(
+                    info = info,
+                    value = count,
+                    percent = calculatePercent(count, totalItemsCount)
+                )
+            }
+        }
+
+        val topItems = countsGrouped.take(TOP_NOTES_AMOUNT)
+        val otherItems = countsGrouped.drop(TOP_NOTES_AMOUNT)
+        val otherCount = otherItems.sumOf { it.second }
+
+        val statItems = topItems.map { (info, count) ->
+            StatsItem(
+                info = info,
+                value = count,
+                percent = calculatePercent(count, totalItemsCount)
+            )
+        }
+
+        if (otherItems.isNotEmpty()) {
+            statItems + StatsItem(
+                info = Other,
+                value = otherCount,
+                percent = calculatePercent(otherCount, totalItemsCount)
+            )
+        } else {
+            statItems
+        }
+    }
+
+    private fun calculatePercent(count: Int, total: Int): BigDecimal {
+        return BigDecimal.valueOf(PERCENTAGE_100 * count / total)
+            .setScale(1, RoundingMode.HALF_UP)
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.antsfamily.domain.model.ErrorType
 import com.antsfamily.domain.model.Other
 import com.antsfamily.domain.model.PracticeLocation
 import com.antsfamily.domain.model.PracticeType
@@ -56,25 +57,34 @@ fun StatsScreen(
 
         val state = viewModel.state.collectAsState()
 
-        Column(
-            modifier = Modifier
-                .fillMaxHeight()
-//                .padding(horizontal = Padding.medium)
-        ) {
-            when (val uiState = state.value) {
-                is StatsUiState.Loading -> FullScreenLoading()
-                is StatsUiState.Error -> FullScreenError(uiState.type)
-                is StatsUiState.Content -> StatsContentView(
-                    state = uiState,
-                    onIntentCreated = viewModel::onIntentCreated,
-                )
-            }
-        }
+        StatsScreen(
+            state = state.value,
+            onIntentCreated = viewModel::sendIntent,
+        )
     }
 }
 
 @Composable
-fun StatsContentView(
+private fun StatsScreen(
+    state: StatsUiState,
+    modifier: Modifier = Modifier,
+    onIntentCreated: (StatsIntent) -> Unit,
+) {
+    Column(modifier = modifier.fillMaxHeight()) {
+        when (state) {
+            is StatsUiState.Loading -> FullScreenLoading()
+            is StatsUiState.Error -> FullScreenError(state.type)
+            is StatsUiState.Content -> StatsContentView(
+                state = state,
+                onIntentCreated = onIntentCreated,
+            )
+        }
+    }
+
+}
+
+@Composable
+private fun StatsContentView(
     state: StatsUiState.Content,
     onIntentCreated: (StatsIntent) -> Unit,
 ) {
@@ -136,11 +146,7 @@ fun StatsContentView(
 
         VerticalDivider()
 
-        StatsChipList(
-            modifier = Modifier
-                .fillMaxWidth()
-//                .padding(vertical = Padding.x_small)
-        ) {
+        StatsChipList(modifier = Modifier.fillMaxWidth()) {
             onIntentCreated(StatsIntent.ShowByType(it))
         }
 
@@ -155,28 +161,49 @@ fun StatsContentView(
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-private fun StatsContentViewPreview() {
-    StatsContentView(
-        StatsUiState.Content(
-            statItems = listOf(
-                StatsItem(PracticeType.ANAL, 15, BigDecimal(100 / 6)),
-                StatsItem(PracticeType.ORAL, 84, BigDecimal(100 / 7)),
-                StatsItem(PracticeType.TRIBADISM, 63, BigDecimal(54)),
-                StatsItem(Other, 15, BigDecimal(10)),
+private fun StatsScreen_Preview_Loading() {
+    StatsScreen(
+        state = StatsUiState.Loading,
+        onIntentCreated = {},
+    )
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+private fun StatsScreen_Preview_Error() {
+    StatsScreen(
+        state = StatsUiState.Error(ErrorType.COMMON),
+        onIntentCreated = {},
+    )
+}
+
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+private fun StatsScreen_Preview_Content() {
+    StatsScreen(
+        state =
+            StatsUiState.Content(
+                statItems = listOf(
+                    StatsItem(PracticeType.ANAL, 15, BigDecimal(100 / 6)),
+                    StatsItem(PracticeType.ORAL, 84, BigDecimal(100 / 7)),
+                    StatsItem(PracticeType.TRIBADISM, 63, BigDecimal(54)),
+                    StatsItem(Other, 15, BigDecimal(10)),
+                ),
+                averageRate = BigDecimal("3.76"),
+                mostActiveMonth = YearMonth.now().month.toString(),
+                mostPopularActivity = PracticeType.ORAL,
+                mostPopularLocation = PracticeLocation.ELEVATOR,
+                activitiesByMonth = mapOf(
+                    "Jan" to 10,
+                    "Feb" to 14,
+                    "Mar" to 8,
+                    "Apr" to 18,
+                    "May" to 22,
+                    "Jun" to 16,
+                    "Jul" to 12,
+                )
             ),
-            averageRate = BigDecimal("3.76"),
-            mostActiveMonth = YearMonth.now().month.toString(),
-            mostPopularActivity = PracticeType.ORAL,
-            mostPopularLocation = PracticeLocation.ELEVATOR,
-            activitiesByMonth = mapOf(
-                "Jan" to 10,
-                "Feb" to 14,
-                "Mar" to 8,
-                "Apr" to 18,
-                "May" to 22,
-                "Jun" to 16,
-                "Jul" to 12,
-            )
-        )
-    ) {}
+        onIntentCreated = {},
+    )
 }
