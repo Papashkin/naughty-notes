@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
 interface NoteRepository {
-    val notes: Flow<List<NoteModel>>
+    fun notes(): Flow<List<NoteModel>>
     suspend fun subscribeToNotesOnDate(date: LocalDate): Flow<List<NoteModel>>
     suspend fun getAllNotes(): List<NoteModel>
     suspend fun getNotesByMonthAndYear(month: Int, year: Int): List<NoteModel>

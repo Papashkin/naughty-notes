@@ -17,8 +17,8 @@ class NoteRepositoryImpl @Inject constructor(
     private val dao: NotesDao
 ) : NoteRepository {
 
-    override val notes: Flow<List<NoteModel>>
-        get() = dao.getNotesFlow()
+    override fun notes(): Flow<List<NoteModel>> =
+        dao.getNotesFlow()
             .flowOn(Dispatchers.IO)
             .map { record ->
                 record.map { it.toModel() }

@@ -52,7 +52,8 @@ class HomeViewModel @Inject constructor(
 
     private fun getNotes() = viewModelScope.launch(Dispatchers.Default) {
         delay(DURATION_ANIMATION.toLong())
-        repository.notes
+        repository
+            .notes()
             .onStart { _state.value = HomeUiState.Loading }
             .catch {
                 Log.wtf(this@HomeViewModel::class.java.name, "Something's happened while reading notes: $it")
