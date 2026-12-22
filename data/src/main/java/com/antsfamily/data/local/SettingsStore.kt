@@ -22,10 +22,12 @@ class SettingsStore @Inject constructor(
             securePrefs.getPrefs().observeChanges(),
         ) { _, _ ->
             val isPinSet = securePrefs.isPinSet()
+            val isBiometricsSet = getIsBiometricsEnabled()
             val darkMode = getDarkModeEnabled()
             Log.d("SettingsStore", "preferences: $isPinSet and $darkMode")
             SettingsPreferencesModel(
                 isPinCodeSet = isPinSet,
+                isBiometricsSet = isBiometricsSet,
                 isDarkMode = darkMode,
             )
         }.distinctUntilChanged()

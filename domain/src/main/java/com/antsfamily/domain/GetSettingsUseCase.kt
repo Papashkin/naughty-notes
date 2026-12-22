@@ -13,11 +13,13 @@ class GetSettingsUseCase @Inject constructor(
     operator fun invoke(): UseCaseResult<SettingsModel> = try {
         val isDarkMode = repository.getIsDarkMode()
         val isPinCodeSet = repository.isPinCodeSet()
+        val isBiometricsSet = repository.getIsBiometricsEnabled()
         val version = repository.getAppVersion()
 
         val settings = SettingsModel(
             preferences = SettingsPreferencesModel(
                 isDarkMode = isDarkMode,
+                isBiometricsSet = isBiometricsSet,
                 isPinCodeSet = isPinCodeSet,
             ),
             appVersion = version

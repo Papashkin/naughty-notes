@@ -1,5 +1,8 @@
 package com.antsfamily.naughtynotes.presentation.settings
 
+import androidx.biometric.AuthenticationRequest
+import androidx.biometric.AuthenticationResult
+import androidx.biometric.compose.rememberAuthenticationLauncher
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -52,6 +56,17 @@ fun SettingsScreen(
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle()
 
+    val launcher = rememberAuthenticationLauncher { result ->
+        when (result) {
+            is AuthenticationResult.Success ->
+                viewModel.sendIntent(SettingsIntent.SetBiometrics(true))
+
+            is AuthenticationResult.Error,
+            is AuthenticationResult.CustomFallbackSelected,
+                -> viewModel.sendIntent(SettingsIntent.SetBiometrics(false))
+        }
+    }
+
     LaunchedEffect(Unit) {
         viewModel.navigateToStatisticsEvent.collect {
             onStatisticsNavigate()
@@ -62,11 +77,23 @@ fun SettingsScreen(
             onChangePinNavigate()
         }
     }
+    LaunchedEffect(Unit) {
+        viewModel.promptBiometricEvent.collect {
+            launcher.launch(
+                AuthenticationRequest.biometricRequest(
+                    title = "Enable biometrics",
+                    AuthenticationRequest.Biometric.Fallback.DeviceCredential,
+                ) {
+                    setSubtitle("Verify your identity")
+                }
+            )
+        }
+    }
 
     SettingsScreen(
         state = state.value,
         onNavigateBack = onNavigateBack,
-        onIntentChanged =  { viewModel.sendIntent(it) },
+        onIntentChanged = viewModel::sendIntent,
     )
 }
 
@@ -134,13 +161,13 @@ fun SettingsScreen_Loaded(
                         icon = ImageVector.vectorResource(R.drawable.ic_settings_keypad),
                         trailingContent = {
                             Switch(
-                                checked = state.isAppProtected,
+                                checked = state.isPinEnabled,
                                 onCheckedChange = { onIntentChanged(SettingsIntent.ChangePinCode(it)) },
                             )
                         }
                     )
 
-                    if (state.isAppProtected) {
+                    if (state.isPinEnabled) {
                         ListItem(
                             modifier = Modifier
                                 .padding(bottom = Padding.x_small)
@@ -157,6 +184,25 @@ fun SettingsScreen_Loaded(
                             },
                             trailingContent = {
                                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
+                            }
+                        )
+                    }
+
+                    if (state.isPinEnabled && state.isBiometricsAvailable) {
+                        SettingItem(
+                            title = stringResource(R.string.settings_screen_settings_biometrics),
+                            icon = ImageVector.vectorResource(R.drawable.ic_settings_keypad),
+                            trailingContent = {
+                                Switch(
+                                    checked = state.isBiometricsEnabled,
+                                    onCheckedChange = { isChecked ->
+                                        if (isChecked) {
+                                            onIntentChanged(SettingsIntent.PromptEnableBiometrics)
+                                        } else {
+                                            onIntentChanged(SettingsIntent.SetBiometrics(false))
+                                        }
+                                    },
+                                )
                             }
                         )
                     }
@@ -237,10 +283,44 @@ private fun SettingsScreenPreview_Error() {
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-private fun SettingsScreenPreview_Content() {
+private fun SettingsScreenPreview_ContentWithoutPin() {
     SettingsScreen(
         state = SettingsUiState.Loaded.Content(
-            isAppProtected = true,
+            isPinEnabled = false,
+            isBiometricsAvailable = true,
+            isBiometricsEnabled = false,
+            isDarkMode = false,
+            appVersion = "1.0.0 (110)"
+        ),
+        onNavigateBack = {},
+        onIntentChanged = {},
+    )
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+private fun SettingsScreenPreview_ContentWithPin() {
+    SettingsScreen(
+        state = SettingsUiState.Loaded.Content(
+            isPinEnabled = true,
+            isBiometricsAvailable = true,
+            isBiometricsEnabled = false,
+            isDarkMode = false,
+            appVersion = "1.0.0 (110)"
+        ),
+        onNavigateBack = {},
+        onIntentChanged = {},
+    )
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+private fun SettingsScreenPreview_ContentWithBiometrics() {
+    SettingsScreen(
+        state = SettingsUiState.Loaded.Content(
+            isPinEnabled = true,
+            isBiometricsAvailable = true,
+            isBiometricsEnabled = true,
             isDarkMode = false,
             appVersion = "1.0.0 (110)"
         ),

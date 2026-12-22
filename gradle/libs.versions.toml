@@ -11,7 +11,7 @@ activityCompose = "1.13.0"
 androidxHiltNavigationCompose = "1.3.0"
 composeBom = "2026.05.01"
 androidxNavigation = "2.9.6"
-biometrics = "1.1.0"
+biometrics = "1.4.0"
 hilt = "2.58"
 coroutinesTest = "1.11.0"
 mockito = "5.20.0"
@@ -58,6 +58,7 @@ crypto = { group = "androidx.security", name = "security-crypto", version.ref = 
 lottie = { group = "com.github.LottieFiles", name = "dotlottie-android", version.ref = "lottie" }
 kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test-junit", version.ref = "kotlin" }
 biometrics = { group = "androidx.biometric", name = "biometric", version.ref = "biometrics" }
+biometrics-compose = { group = "androidx.biometric", name = "biometric-compose", version.ref = "biometrics" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 
 [plugins]

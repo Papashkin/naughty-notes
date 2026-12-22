@@ -9,18 +9,24 @@ sealed class SettingsUiState {
     data class Error(val type: ErrorType) : SettingsUiState()
 
     sealed class Loaded : SettingsUiState() {
-        abstract val isAppProtected: Boolean
         abstract val isDarkMode: Boolean
         abstract val appVersion: String?
+        abstract val isPinEnabled: Boolean
+        abstract val isBiometricsEnabled: Boolean
+        abstract val isBiometricsAvailable: Boolean
 
         data class Content(
-            override val isAppProtected: Boolean,
+            override val isPinEnabled: Boolean,
+            override val isBiometricsEnabled: Boolean,
+            override val isBiometricsAvailable: Boolean,
             override val isDarkMode: Boolean,
             override val appVersion: String?,
         ) : Loaded()
 
         data class PinCodeDialog(
-            override val isAppProtected: Boolean,
+            override val isPinEnabled: Boolean,
+            override val isBiometricsEnabled: Boolean,
+            override val isBiometricsAvailable: Boolean,
             override val isDarkMode: Boolean,
             override val appVersion: String?,
         ) : Loaded()

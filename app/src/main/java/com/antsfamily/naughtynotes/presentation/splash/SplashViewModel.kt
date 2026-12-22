@@ -36,8 +36,29 @@ class SplashViewModel @Inject constructor(
     private val _showErrorSnackbarFlow = MutableSharedFlow<ErrorType>()
     val showErrorSnackbarFlow: SharedFlow<ErrorType> = _showErrorSnackbarFlow.asSharedFlow()
 
+    private val _showBiometricPromptFlow = MutableSharedFlow<Unit>()
+    val showBiometricPromptFlow: SharedFlow<Unit> = _showBiometricPromptFlow.asSharedFlow()
+
+    var isPinAvailable: Boolean = false
+
     init {
         verifyAppLocked()
+    }
+
+    fun onBiometricSucceed() {
+        viewModelScope.launch {
+            _navigationToHomeFlow.emit(Unit)
+        }
+    }
+
+    fun onBiometricFailed() {
+        viewModelScope.launch {
+            if (isPinAvailable) {
+                _navigationToPinVerificationFlow.emit(Unit)
+            } else {
+                _navigationToHomeFlow.emit(Unit)
+            }
+        }
     }
 
     private fun verifyAppLocked() = viewModelScope.launch {
@@ -77,10 +98,11 @@ class SplashViewModel @Inject constructor(
     }
 
     private suspend fun handleSuccessPinResult(result: GetSecuritySettingsUseCase.Result) {
-        if (result.isPinEnabled) {
+        if (result.isBiometricsEnabled) {
+            isPinAvailable = result.isPinEnabled
+            _showBiometricPromptFlow.emit(Unit)
+        } else if (result.isPinEnabled) {
             _navigationToPinVerificationFlow.emit(Unit)
-        } else if (result.isBiometricsEnabled) {
-            // TODO show biometrics prompt
         } else {
             _navigationToHomeFlow.emit(Unit)
         }

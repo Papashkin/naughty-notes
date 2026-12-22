@@ -7,5 +7,6 @@ data class SettingsModel(
 
 data class SettingsPreferencesModel(
     val isPinCodeSet: Boolean,
+    val isBiometricsSet: Boolean,
     val isDarkMode: Boolean,
 )
