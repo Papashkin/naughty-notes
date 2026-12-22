@@ -1,6 +1,7 @@
 package com.antsfamily.naughtynotes.presentation.home.view
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,9 +56,10 @@ import com.kizitonwose.calendar.core.daysOfWeek
 import com.kizitonwose.calendar.core.nextMonth
 import com.kizitonwose.calendar.core.previousMonth
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
@@ -97,6 +99,14 @@ fun CalendarContent(
     val daysOfWeek = remember { daysOfWeek() }
     val titleMonth = remember { mutableStateOf(yearMonth) }
 
+    val locale = LocalLocale.current.platformLocale
+    val daysOfWeekNames = remember(daysOfWeek, locale) {
+        daysOfWeek.map { it.getDisplayName(TextStyle.SHORT, locale) }
+    }
+    val currentMonth = remember(titleMonth.value, locale) {
+        titleMonth.value.month.getDisplayName(TextStyle.FULL, locale).plus(" ").plus(titleMonth.value.year)
+    }
+
     val state = rememberCalendarState(
         startMonth = yearMonth.minusMonths(CALENDAR_VIEW_MONTH_AMOUNT),
         endMonth = yearMonth.plusMonths(CALENDAR_VIEW_MONTH_AMOUNT),
@@ -117,7 +127,18 @@ fun CalendarContent(
             .distinctUntilChanged()
             .collect { month ->
                 titleMonth.value = month
-                onMonthChanged(month)
+            }
+    }
+
+    // 2. Notify ViewModel ONLY after scroll finishes to prevent mid-swipe recomposition lag
+    LaunchedEffect(state) {
+        snapshotFlow { state.isScrollInProgress }
+            .filter { !it }
+            .map { state.layoutInfo.firstMostVisibleMonth()?.yearMonth }
+            .filterNotNull()
+            .distinctUntilChanged()
+            .collect { yearMonth ->
+                onMonthChanged(yearMonth)
             }
     }
 
@@ -125,7 +146,7 @@ fun CalendarContent(
 
     CalendarTitle(
         modifier = Modifier.padding(vertical = Padding.regular, horizontal = Padding.small),
-        currentMonth = titleMonth.value,
+        currentMonth = currentMonth,
         goToPrevious = {
             coroutineScope.launch {
                 state.animateScrollToMonth(state.firstVisibleMonth.yearMonth.previousMonth)
@@ -149,19 +170,17 @@ fun CalendarContent(
             )
         },
         monthHeader = {
-            MonthHeader(daysOfWeek = daysOfWeek)
+            MonthHeader(daysOfWeek = daysOfWeekNames)
         },
     )
 }
 
 @Composable
-private fun MonthHeader(daysOfWeek: List<DayOfWeek>) {
-    val locale = LocalLocale.current
-
+private fun MonthHeader(daysOfWeek: List<String>) {
     Row(modifier = Modifier.fillMaxWidth()) {
         for (dayOfWeek in daysOfWeek) {
             Text(
-                text = dayOfWeek.getDisplayName(TextStyle.SHORT, locale.platformLocale),
+                text = dayOfWeek,
                 modifier = Modifier
                     .weight(1f)
                     .padding(vertical = 8.dp),
@@ -193,8 +212,7 @@ private fun Day(
                     Color.Transparent
                 }
             )
-            .debouncedClickable(
-                enabled = isDayInCurrentMonth,
+            .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = { onClick(day.date) },
@@ -235,12 +253,10 @@ private fun Day(
 @Composable
 fun CalendarTitle(
     modifier: Modifier,
-    currentMonth: YearMonth,
+    currentMonth: String,
     goToPrevious: () -> Unit,
     goToNext: () -> Unit,
 ) {
-    val locale = LocalLocale.current
-
     Row(
         modifier = modifier.height(40.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -254,8 +270,7 @@ fun CalendarTitle(
             modifier = Modifier
                 .weight(1f)
                 .testTag("MonthTitle"),
-            text = currentMonth.month.getDisplayName(TextStyle.FULL, locale.platformLocale).plus(" ")
-                .plus(currentMonth.year),
+            text = currentMonth,
             fontSize = 22.sp,
             textAlign = TextAlign.Center,
             fontWeight = FontWeight.Medium,

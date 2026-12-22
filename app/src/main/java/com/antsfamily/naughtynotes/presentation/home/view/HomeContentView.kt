@@ -69,7 +69,7 @@ fun HomeContentView(
             Text(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = Padding.medium),
+                    .padding(top = Padding.medium, bottom = Padding.x_small),
                 text = stringResource(R.string.home_screen_subtitle_recent_activity),
                 textAlign = TextAlign.Start,
                 style = MaterialTheme.typography.titleSmall
