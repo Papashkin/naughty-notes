@@ -1,6 +1,7 @@
 package com.antsfamily.domain
 
 import com.antsfamily.domain.model.SettingsModel
+import com.antsfamily.domain.model.SettingsPreferencesModel
 import com.antsfamily.domain.model.UseCaseResult
 import com.antsfamily.domain.repository.SettingsRepository
 import javax.inject.Inject
@@ -15,8 +16,10 @@ class GetSettingsUseCase @Inject constructor(
         val version = repository.getAppVersion()
 
         val settings = SettingsModel(
-            isDarkMode = isDarkMode,
-            isPinCodeSet = isPinCodeSet,
+            preferences = SettingsPreferencesModel(
+                isDarkMode = isDarkMode,
+                isPinCodeSet = isPinCodeSet,
+            ),
             appVersion = version
         )
         UseCaseResult.Success(settings)

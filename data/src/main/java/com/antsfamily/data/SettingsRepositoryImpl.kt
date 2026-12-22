@@ -1,14 +1,32 @@
 package com.antsfamily.data
 
+import android.util.Log
 import com.antsfamily.data.local.AppVersionSource
 import com.antsfamily.data.local.SettingsStore
+import com.antsfamily.domain.model.SettingsModel
 import com.antsfamily.domain.repository.SettingsRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 class SettingsRepositoryImpl @Inject constructor(
     private val settingsStore: SettingsStore,
     private val appVersionSource: AppVersionSource
 ) : SettingsRepository {
+
+    override fun observeSettings(): Flow<SettingsModel> {
+        val appVersion = getAppVersion()
+
+        return settingsStore.preferences
+            .map {
+                Log.d("SettingsStore", "preferences: $it")
+                SettingsModel(
+                    preferences = it,
+                    appVersion = appVersion,
+                )
+            }.distinctUntilChanged()
+    }
 
     override fun setPinCode(code: String) {
         return settingsStore.setPinCode(code)

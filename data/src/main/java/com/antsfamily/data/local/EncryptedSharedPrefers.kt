@@ -1,10 +1,13 @@
 package com.antsfamily.data.local
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.Base64
+import android.util.Log
 import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import kotlinx.coroutines.flow.Flow
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
@@ -68,6 +71,15 @@ class EncryptedSharedPrefers @Inject constructor(context: Context) {
     }
 
     fun clearAll() {
-        prefs.edit { clear() }
+        clearPin()
     }
+
+    fun clearPin() {
+        prefs.edit {
+            remove(SECRET_PIN_HASH)
+            remove(SECRET_PIN_SALT)
+        }
+    }
+
+    fun getPrefs() = prefs
 }

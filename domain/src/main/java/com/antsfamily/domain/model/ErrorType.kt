@@ -35,3 +35,24 @@ fun Exception.toType(): ErrorType {
         else -> ErrorType.UNKNOWN
     }
 }
+
+
+fun Throwable.toType(): ErrorType {
+    return when (this) {
+        is IOException -> ErrorType.NETWORK
+
+        is SQLiteConstraintException,
+        is SQLiteDatabaseLockedException,
+        is IllegalArgumentException,
+        is SQLiteException -> ErrorType.DATABASE
+
+        is CancellationException -> ErrorType.FLOW_RELATED
+
+        is NoSuchElementException,
+        is NullPointerException,
+        is IllegalStateException,
+        is IndexOutOfBoundsException -> ErrorType.COMMON
+
+        else -> ErrorType.UNKNOWN
+    }
+}
