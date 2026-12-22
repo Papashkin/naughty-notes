@@ -1,11 +1,35 @@
 package com.antsfamily.data.local
 
+import android.content.SharedPreferences
+import android.util.Log
+import com.antsfamily.domain.model.SettingsPreferencesModel
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import javax.inject.Inject
 
 class SettingsStore @Inject constructor(
     private val sharedPrefs: SharedPrefs,
     private val securePrefs: EncryptedSharedPrefers
 ) {
+
+    val preferences =
+        combine(
+            sharedPrefs.getPrefs().observeChanges(),
+            securePrefs.getPrefs().observeChanges(),
+        ) { _, _ ->
+            val isPinSet = securePrefs.isPinSet()
+            val darkMode = getDarkModeEnabled()
+            Log.d("SettingsStore", "preferences: $isPinSet and $darkMode")
+            SettingsPreferencesModel(
+                isPinCodeSet = isPinSet,
+                isDarkMode = darkMode,
+            )
+        }.distinctUntilChanged()
+
 
     fun clearAll() {
         securePrefs.clearAll()
@@ -21,7 +45,7 @@ class SettingsStore @Inject constructor(
     }
 
     fun removePinCode() {
-        return securePrefs.clearAll()
+        securePrefs.clearPin()
     }
 
     fun setPinCode(code: String) = securePrefs.savePin(code)
@@ -50,3 +74,18 @@ class SettingsStore @Inject constructor(
         private const val KEY_SETTINGS_LOCK_TIMESTAMP = "key_settings_lock_timestamp"
     }
 }
+
+fun SharedPreferences.observeChanges(): Flow<Map<String, *>> =
+    callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            trySend(prefs.all)
+        }
+
+        registerOnSharedPreferenceChangeListener(listener)
+
+        trySend(all)
+
+        awaitClose {
+            unregisterOnSharedPreferenceChangeListener(listener)
+        }
+    }.conflate()

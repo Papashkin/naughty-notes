@@ -1,6 +1,10 @@
 package com.antsfamily.domain.repository
 
+import com.antsfamily.domain.model.SettingsModel
+import kotlinx.coroutines.flow.Flow
+
 interface SettingsRepository {
+    fun observeSettings(): Flow<SettingsModel>
     fun setPinCode(code: String)
     fun removePinCode()
     fun isPinCodeSet(): Boolean
