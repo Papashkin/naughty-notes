@@ -42,7 +42,6 @@ import java.time.YearMonth
 @Composable
 fun StatsScreen(
     viewModel: StatsViewModel = hiltViewModel<StatsViewModel>(),
-    onNavigateBack: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -52,7 +51,7 @@ fun StatsScreen(
     ) {
         TopBar(
             title = stringResource(R.string.statistic_screen_title),
-            onNavigationBack = { onNavigateBack() }
+            onNavigationBack = { viewModel.sendIntent(StatsIntent.NavigateBack) }
         )
 
         val state = viewModel.state.collectAsState()

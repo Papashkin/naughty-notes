@@ -50,9 +50,6 @@ import com.antsfamily.naughtynotes.ui.theme.Padding
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
-    onNavigateBack: () -> Unit,
-    onStatisticsNavigate: () -> Unit,
-    onChangePinNavigate: () -> Unit,
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle()
 
@@ -68,16 +65,6 @@ fun SettingsScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.navigateToStatisticsEvent.collect {
-            onStatisticsNavigate()
-        }
-    }
-    LaunchedEffect(Unit) {
-        viewModel.navigateToChangePinEvent.collect {
-            onChangePinNavigate()
-        }
-    }
-    LaunchedEffect(Unit) {
         viewModel.promptBiometricEvent.collect {
             launcher.launch(
                 AuthenticationRequest.biometricRequest(
@@ -92,7 +79,6 @@ fun SettingsScreen(
 
     SettingsScreen(
         state = state.value,
-        onNavigateBack = onNavigateBack,
         onIntentChanged = viewModel::sendIntent,
     )
 }
@@ -100,7 +86,6 @@ fun SettingsScreen(
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
-    onNavigateBack: () -> Unit,
     onIntentChanged: (SettingsIntent) -> Unit,
 ) {
     Column(
@@ -109,7 +94,7 @@ fun SettingsScreen(
     ) {
         TopBar(
             title = stringResource(R.string.settings_screen_title),
-            onNavigationBack = { onNavigateBack() }
+            onNavigationBack = { onIntentChanged.invoke(SettingsIntent.NavigateBack) }
         )
         when (state) {
             is SettingsUiState.Loading -> FullScreenLoading()
@@ -264,7 +249,6 @@ fun SettingsScreen_Loaded(
 private fun SettingsScreenPreview_Loading() {
     SettingsScreen(
         state = SettingsUiState.Loading,
-        onNavigateBack = {},
         onIntentChanged = {},
     )
 }
@@ -276,7 +260,6 @@ private fun SettingsScreenPreview_Error() {
         state = SettingsUiState.Error(
             ErrorType.NETWORK,
         ),
-        onNavigateBack = {},
         onIntentChanged = {},
     )
 }
@@ -292,7 +275,6 @@ private fun SettingsScreenPreview_ContentWithoutPin() {
             isDarkMode = false,
             appVersion = "1.0.0 (110)"
         ),
-        onNavigateBack = {},
         onIntentChanged = {},
     )
 }
@@ -308,7 +290,6 @@ private fun SettingsScreenPreview_ContentWithPin() {
             isDarkMode = false,
             appVersion = "1.0.0 (110)"
         ),
-        onNavigateBack = {},
         onIntentChanged = {},
     )
 }
@@ -324,7 +305,6 @@ private fun SettingsScreenPreview_ContentWithBiometrics() {
             isDarkMode = false,
             appVersion = "1.0.0 (110)"
         ),
-        onNavigateBack = {},
         onIntentChanged = {},
     )
 }

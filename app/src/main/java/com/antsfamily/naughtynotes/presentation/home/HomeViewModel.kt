@@ -5,19 +5,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.antsfamily.domain.GetNotesByDateUseCase
 import com.antsfamily.domain.ObserveNotesUseCase
-import com.antsfamily.domain.model.NoteModel
 import com.antsfamily.domain.model.toType
+import com.antsfamily.naughtynotes.design.navigation.AllNotes
+import com.antsfamily.naughtynotes.design.navigation.INavigationManager
+import com.antsfamily.naughtynotes.design.navigation.NoteForm
+import com.antsfamily.naughtynotes.design.navigation.Settings
 import com.antsfamily.naughtynotes.presentation.home.model.HomeNoteCardModel
 import com.antsfamily.naughtynotes.presentation.noteform.model.ExperienceType
 import com.kizitonwose.calendar.core.yearMonth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -38,12 +38,10 @@ private object Constants {
 class HomeViewModel @Inject constructor(
     observeNotesUseCase: ObserveNotesUseCase,
     private val getNotesByDateUseCase: GetNotesByDateUseCase,
+    private val navigationManager: INavigationManager,
 ) : ViewModel() {
 
     private val selectedMonth = MutableStateFlow(Constants.currentMonth)
-
-    private val _navigationEvent: MutableSharedFlow<HomeNavigationEvent> = MutableSharedFlow()
-    val navigationEvent: SharedFlow<HomeNavigationEvent> = _navigationEvent.asSharedFlow()
 
     private var isClickEnabled: Boolean = true
 
@@ -104,8 +102,8 @@ class HomeViewModel @Inject constructor(
                 onDayClick(intent.date)
             }
 
-            is HomeIntent.Settings -> viewModelScope.launch {
-                _navigationEvent.emit(HomeNavigationEvent.NavigateToSettings)
+            is HomeIntent.OpenSettings -> viewModelScope.launch {
+                navigationManager.navigateTo(Settings)
             }
 
             is HomeIntent.ShowToday -> viewModelScope.launch {
@@ -119,15 +117,20 @@ class HomeViewModel @Inject constructor(
             if (date.isAfter(Constants.currentDay) || !isClickEnabled) return@launch
 
             isClickEnabled = false
+            val selectedDay = date.toEpochDay()
             val notes = getNotesByDateUseCase(date)
 
-            val todayDate = date.toEpochDay()
-            val navigationEvent = if (notes.isEmpty()) {
-                HomeNavigationEvent.NavigateToNoteForm(todayDate)
+            if (notes.isEmpty()) {
+                navigationManager.navigateTo(
+                    destination = NoteForm(selectedDay, null),
+                    launchSingleTop = true,
+                )
             } else {
-                HomeNavigationEvent.NavigateToAllNotes(todayDate)
+                navigationManager.navigateTo(
+                    destination = AllNotes(selectedDay),
+                    launchSingleTop = true,
+                )
             }
-            _navigationEvent.emit(navigationEvent)
             delay(200.milliseconds)
             isClickEnabled = true
         }
