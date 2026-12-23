@@ -11,6 +11,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -37,11 +38,35 @@ import com.antsfamily.naughtynotes.presentation.verifypincode.PinCodeVerificatio
 import kotlinx.coroutines.launch
 
 @Composable
-fun Navigator() {
+fun Navigator(
+    navigationManager: INavigationManager,
+) {
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(Unit) {
+        navigationManager.commands.collect { command ->
+            when (command) {
+                is NavigationCommand.NavigateTo -> {
+                    navController.navigate(command.destination) {
+                        if (command.launchSingleTop) {
+                            launchSingleTop = true
+                        }
+                        command.popUpToDestination?.let { popDestination ->
+                            popUpTo(popDestination) {
+                                inclusive = command.inclusive
+                            }
+                        }
+                    }
+                }
+                is NavigationCommand.PopBackStack -> {
+                    navController.popBackStack()
+                }
+            }
+        }
+    }
 
     Scaffold(
         modifier = Modifier.semantics { testTagsAsResourceId = true },
@@ -102,21 +127,7 @@ fun Navigator() {
                     BackHandler(true) {
                         //no-op
                     }
-                    HomeScreen(
-                        navigateToNoteForm = {
-                            navController.navigate(NoteForm(it, null)) {
-                                launchSingleTop = true
-                            }
-                        },
-                        navigateToAllNotes = {
-                            navController.navigate(AllNotes(it)) {
-                                launchSingleTop = true
-                            }
-                        },
-                        navigateToSettings = {
-                            navController.navigate(Settings) { launchSingleTop = true }
-                        }
-                    )
+                    HomeScreen()
                 }
                 composable<NoteForm>(
                     enterTransition = { slideInAnimation() },
@@ -161,13 +172,7 @@ fun Navigator() {
                     enterTransition = { slideInAnimation() },
                     popExitTransition = { slideOutAnimation() }
                 ) {
-                    SettingsScreen(
-                        onNavigateBack = { navController.popBackStack() },
-                        onStatisticsNavigate = {
-                            navController.navigate(Stats) { launchSingleTop = true }
-                        },
-                        onChangePinNavigate = { navController.navigate(ChangeExistingPinCode) }
-                    )
+                    SettingsScreen()
                 }
                 composable<ChangeExistingPinCode>(
                     enterTransition = { slideUpAnimation() },
@@ -181,9 +186,7 @@ fun Navigator() {
                     enterTransition = { slideInAnimation() },
                     exitTransition = { slideOutAnimation() }
                 ) { _ ->
-                    StatsScreen(
-                        onNavigateBack = { navController.popBackStack() },
-                    )
+                    StatsScreen()
                 }
             }
         }
@@ -221,4 +224,4 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.slideOutAnimation(
     )
 
 
-const val DURATION_ANIMATION = 400
+const val DURATION_ANIMATION = 300

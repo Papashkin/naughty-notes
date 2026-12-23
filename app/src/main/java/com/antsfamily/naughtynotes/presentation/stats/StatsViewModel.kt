@@ -9,6 +9,7 @@ import com.antsfamily.domain.model.PracticeLocation
 import com.antsfamily.domain.model.PracticeType
 import com.antsfamily.domain.model.StatInfo
 import com.antsfamily.domain.model.toType
+import com.antsfamily.naughtynotes.design.navigation.INavigationManager
 import com.antsfamily.naughtynotes.presentation.stats.model.StatChipType
 import com.antsfamily.naughtynotes.presentation.stats.model.StatsItem
 import com.kizitonwose.calendar.core.yearMonth
@@ -32,6 +33,7 @@ import javax.inject.Inject
 @HiltViewModel
 class StatsViewModel @Inject constructor(
     observeNotesUseCase: ObserveNotesUseCase,
+    private val navigationManager: INavigationManager,
 ) : ViewModel() {
 
     companion object {
@@ -132,6 +134,7 @@ class StatsViewModel @Inject constructor(
     private fun handleIntent(intent: StatsIntent) = viewModelScope.launch {
         when (intent) {
             is StatsIntent.ShowByType -> selectedType.emit(intent.type)
+            StatsIntent.NavigateBack -> navigationManager.navigateBack()
         }
     }
 

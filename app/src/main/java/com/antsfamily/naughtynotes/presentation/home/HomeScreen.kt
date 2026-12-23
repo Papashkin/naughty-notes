@@ -13,7 +13,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -33,9 +32,6 @@ import com.antsfamily.naughtynotes.ui.theme.Padding
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
-    navigateToNoteForm: (Long) -> Unit,
-    navigateToAllNotes: (Long) -> Unit,
-    navigateToSettings: () -> Unit
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle()
 
@@ -50,17 +46,6 @@ fun HomeScreen(
             is HomeUiState.Loading -> HomeContentLoadingView()
             is HomeUiState.Error -> FullScreenError(type = uiState.type)
             is HomeUiState.Content -> HomeContentView(uiState, viewModel::handleIntent)
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        viewModel.navigationEvent.collect { event ->
-            when (event) {
-                is HomeNavigationEvent.NavigateToAllNotes -> navigateToAllNotes(event.date)
-                is HomeNavigationEvent.NavigateToNoteForm -> navigateToNoteForm(event.date)
-                HomeNavigationEvent.NavigateToSettings -> navigateToSettings()
-            }
-
         }
     }
 }
@@ -83,7 +68,7 @@ fun HomeHeader(
 
             IconButton(
                 modifier = Modifier.align(Alignment.CenterEnd),
-                onClick = { onIntentChanged(HomeIntent.Settings) }
+                onClick = { onIntentChanged(HomeIntent.OpenSettings) }
             ) {
                 Icon(
                     modifier = Modifier.size(20.dp),

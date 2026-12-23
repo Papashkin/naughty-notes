@@ -8,6 +8,9 @@ import com.antsfamily.domain.SetBiometricsEnabledUseCase
 import com.antsfamily.domain.SetDarkThemeUseCase
 import com.antsfamily.domain.model.toType
 import com.antsfamily.naughtynotes.core.biometrics.AppBiometricManager
+import com.antsfamily.naughtynotes.design.navigation.ChangeExistingPinCode
+import com.antsfamily.naughtynotes.design.navigation.INavigationManager
+import com.antsfamily.naughtynotes.design.navigation.Stats
 import com.antsfamily.naughtynotes.ui.theme.AppThemeSwitcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
@@ -33,17 +36,12 @@ class SettingsViewModel @Inject constructor(
     private val setDarkThemeUseCase: SetDarkThemeUseCase,
     private val setBiometricsEnabledUseCase: SetBiometricsEnabledUseCase,
     private val themeSwitcher: AppThemeSwitcher,
+    private val navigationManager: INavigationManager,
 ) : ViewModel() {
 
     private val intents = MutableSharedFlow<SettingsIntent>()
     private val setPinCodeDialogVisibility = MutableStateFlow<Boolean>(false)
     private val isBiometricsAvailable = appBiometricManager.isAvailable()
-
-    private val _navigateToStatisticsEvent = MutableSharedFlow<Unit>()
-    val navigateToStatisticsEvent: SharedFlow<Unit> = _navigateToStatisticsEvent.asSharedFlow()
-
-    private val _navigateToChangePinEvent = MutableSharedFlow<Unit>()
-    val navigateToChangePinEvent: SharedFlow<Unit> = _navigateToChangePinEvent.asSharedFlow()
 
     private val _promptBiometricEvent = MutableSharedFlow<Unit>()
     val promptBiometricEvent: SharedFlow<Unit> = _promptBiometricEvent.asSharedFlow()
@@ -108,16 +106,20 @@ class SettingsViewModel @Inject constructor(
             is SettingsIntent.PromptEnableBiometrics -> {
                 _promptBiometricEvent.emit(Unit)
             }
+
             is SettingsIntent.SetBiometrics -> onBiometricsSet(intent.isEnabled)
+            is SettingsIntent.NavigateBack -> {
+                navigationManager.navigateBack()
+            }
         }
     }
 
     private suspend fun navigateToStatistics() {
-        _navigateToStatisticsEvent.emit(Unit)
+        navigationManager.navigateTo(Stats, launchSingleTop = true, inclusive = true)
     }
 
     private suspend fun navigateToChangePin() {
-        _navigateToChangePinEvent.emit(Unit)
+        navigationManager.navigateTo(ChangeExistingPinCode)
     }
 
     private suspend fun onThemeChanged(isDarkMode: Boolean) {

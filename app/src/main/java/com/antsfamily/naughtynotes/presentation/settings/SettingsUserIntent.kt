@@ -8,4 +8,5 @@ sealed class SettingsIntent {
     data object HidePinCodeDialog : SettingsIntent()
     data object PromptEnableBiometrics : SettingsIntent()
     data class SetBiometrics(val isEnabled: Boolean) : SettingsIntent()
+    data object NavigateBack : SettingsIntent()
 }
