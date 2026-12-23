@@ -4,149 +4,146 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.antsfamily.domain.SavePinUseCase
 import com.antsfamily.domain.VerifyPinCodeUseCase
-import com.antsfamily.naughtynotes.presentation.changepincode.model.ChangePinCodeButtonState
+import com.antsfamily.naughtynotes.design.navigation.INavigationManager
 import com.antsfamily.naughtynotes.presentation.changepincode.model.ChangePinCodeStep
 import com.antsfamily.naughtynotes.presentation.changepincode.model.ChangePinErrorType
-import com.antsfamily.naughtynotes.presentation.util.PIN_CODE_SIZE
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+internal object Constants {
+    const val PIN_CODE_MAX_DIGITS = 4
+}
 
 @HiltViewModel
 class ChangeExistingPinCodeViewModel @Inject constructor(
     private val verifyPinCodeUseCase: VerifyPinCodeUseCase,
     private val savePinUseCase: SavePinUseCase,
+    private val navigationManager: INavigationManager,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(ChangeExistingPinCodeUiState())
-    val state: StateFlow<ChangeExistingPinCodeUiState>
-        get() = _state.asStateFlow()
-
-    private val _navigateBackFlow = MutableSharedFlow<Unit>()
-    val navigateBackFlow: SharedFlow<Unit>
-        get() = _navigateBackFlow.asSharedFlow()
+    private val intents = MutableSharedFlow<ChangeExistingPinCodeIntent>()
+    private val code = MutableStateFlow("")
+    private val step = MutableStateFlow<ChangePinCodeStep>(ChangePinCodeStep.ExistedCode)
+    private val error = MutableStateFlow<ChangePinErrorType?>(null)
 
     private val _showSuccessfulPinSaveFlow = MutableSharedFlow<Unit>()
     val showSuccessfulPinSaveFlow: SharedFlow<Unit>
         get() = _showSuccessfulPinSaveFlow.asSharedFlow()
 
-    private var newCode: String = ""
-
-    fun onKeyClicked(value: Int) = viewModelScope.launch {
-        _state.update {
-            val newCode = it.code.plus(value).take(PIN_CODE_SIZE)
-            it.copy(
-                code = newCode,
-                isErrorVisible = false,
-                errorType = null,
-                isProceedButtonEnabled = newCode.length == PIN_CODE_SIZE
-            )
-        }
-    }
-
-    fun onDeleteClicked() {
-        _state.update {
-            val newCode = it.code.dropLast(1)
-            it.copy(
-                code = newCode,
-                isErrorVisible = false,
-                errorType = null,
-                isProceedButtonEnabled = newCode.length == PIN_CODE_SIZE
-            )
-        }
-    }
-
-    fun onShowCodeClicked() {
-        _state.update {
-            it.copy(isCodeVisible = !it.isCodeVisible)
-        }
-    }
-
-    fun onProceedClicked() = viewModelScope.launch {
-        when (_state.value.step) {
-            ChangePinCodeStep.EXISTED_CODE -> verifyExistedPinCode()
-
-            ChangePinCodeStep.NEW_CODE -> {
-                newCode = _state.value.code
-                _state.update {
-                    it.copy(
-                        code = "",
-                        step = ChangePinCodeStep.REPEAT_NEW_CODE,
-                        proceedButtonState = ChangePinCodeButtonState.SAVE,
-                        isProceedButtonLoadingVisible = false,
-                        isProceedButtonEnabled = false
+    val state: StateFlow<ChangeExistingPinCodeUiState> =
+        combine(
+            step,
+            code,
+            error,
+        ) { step, code, error ->
+            when (step) {
+                ChangePinCodeStep.ExistedCode ->
+                    ChangeExistingPinCodeUiState.Loaded.ExistedCode(
+                        pinCode = code,
+                        errorType = error,
                     )
+
+                ChangePinCodeStep.NewCode ->
+                    ChangeExistingPinCodeUiState.Loaded.NewCode(
+                        pinCode = code,
+                        errorType = error,
+                    )
+
+                is ChangePinCodeStep.RepeatNewCode ->
+                    ChangeExistingPinCodeUiState.Loaded.RepeatNewCode(
+                        pinCode = code,
+                        newCode = step.code,
+                        errorType = error,
+                    )
+            }
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            ChangeExistingPinCodeUiState.Loading,
+        )
+
+    init {
+        viewModelScope.launch {
+            intents.collect { intent -> handleIntent(intent) }
+        }
+    }
+
+    fun sendIntent(intent: ChangeExistingPinCodeIntent) {
+        viewModelScope.launch {
+            intents.emit(intent)
+        }
+    }
+
+    private fun handleIntent(intent: ChangeExistingPinCodeIntent) {
+        when (intent) {
+            ChangeExistingPinCodeIntent.NavigateBack -> viewModelScope.launch {
+                navigationManager.navigateBack()
+            }
+
+            is ChangeExistingPinCodeIntent.ProceedButtonClick -> {
+                onProceedClicked(intent.code, intent.step)
+            }
+
+            is ChangeExistingPinCodeIntent.ChangeCode -> viewModelScope.launch {
+                if (intent.code.length <= Constants.PIN_CODE_MAX_DIGITS) {
+                    error.emit(null)
+                    code.emit(intent.code)
                 }
             }
-
-            ChangePinCodeStep.REPEAT_NEW_CODE -> verifyNewPinCode()
         }
     }
 
-    private suspend fun verifyExistedPinCode() {
-        _state.update { it.copy(isProceedButtonLoadingVisible = true) }
+    fun onProceedClicked(
+        pinCode: String,
+        currentStep: ChangePinCodeStep,
+    ) = viewModelScope.launch {
+        error.emit(null)
+        code.emit("")
+        when (currentStep) {
+            ChangePinCodeStep.ExistedCode -> verifyExistedPinCode(pinCode)
 
-        try {
-            val code = _state.value.code
-            val result = verifyPinCodeUseCase(code = code)
-            handleVerifyPinCodeSuccessResult(result)
-        } catch (e: Exception) {
-            handleVerifyPinCodeErrorResult()
-        } finally {
-
-        }
-    }
-
-    private fun handleVerifyPinCodeSuccessResult(isVerified: Boolean) {
-        if (isVerified) {
-            _state.update {
-                it.copy(
-                    code = "",
-                    step = ChangePinCodeStep.NEW_CODE,
-                    isProceedButtonLoadingVisible = false,
-                    isProceedButtonEnabled = false
-                )
+            ChangePinCodeStep.NewCode -> {
+                step.emit(ChangePinCodeStep.RepeatNewCode(pinCode))
             }
-        } else {
-            _state.update {
-                it.copy(
-                    isProceedButtonLoadingVisible = false,
-                    isErrorVisible = true,
-                    errorType = ChangePinErrorType.WRONG_PIN
-                )
-            }
-        }
-    }
 
-    private fun handleVerifyPinCodeErrorResult() {
-        _state.update {
-            it.copy(
-                isErrorVisible = true,
-                isProceedButtonLoadingVisible = false,
-                isProceedButtonEnabled = false,
-                errorType = ChangePinErrorType.UNKNOWN
+            is ChangePinCodeStep.RepeatNewCode -> verifyNewPinCode(
+                newPinCode = currentStep.code,
+                repeatedNewPinCode = pinCode,
             )
         }
     }
 
-    private suspend fun verifyNewPinCode() {
-        if (_state.value.code != newCode) {
-            _state.update {
-                it.copy(
-                    isErrorVisible = true,
-                    errorType = ChangePinErrorType.PINS_NOT_MATCH,
-                )
+    private suspend fun verifyExistedPinCode(pinCode: String) {
+        try {
+            val isVerified = verifyPinCodeUseCase(code = pinCode)
+            if (isVerified) {
+                step.emit(ChangePinCodeStep.NewCode)
+            } else {
+                error.emit(ChangePinErrorType.WRONG_PIN)
             }
-        } else {
-            savePinUseCase(newCode)
+        } catch (_: Exception) {
+            error.emit(ChangePinErrorType.UNKNOWN)
+        }
+    }
+
+    private suspend fun verifyNewPinCode(
+        newPinCode: String,
+        repeatedNewPinCode: String,
+    ) {
+        if (newPinCode == repeatedNewPinCode) {
+            savePinUseCase(newPinCode)
             _showSuccessfulPinSaveFlow.emit(Unit)
+        } else {
+            error.emit(ChangePinErrorType.PINS_NOT_MATCH)
         }
     }
 }

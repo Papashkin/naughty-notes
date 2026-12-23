@@ -1,16 +1,30 @@
 package com.antsfamily.naughtynotes.presentation.changepincode
 
-import com.antsfamily.naughtynotes.presentation.changepincode.model.ChangePinCodeButtonState
-import com.antsfamily.naughtynotes.presentation.changepincode.model.ChangePinCodeStep
 import com.antsfamily.naughtynotes.presentation.changepincode.model.ChangePinErrorType
 
-data class ChangeExistingPinCodeUiState(
-    val code: String = "",
-    val step: ChangePinCodeStep = ChangePinCodeStep.EXISTED_CODE,
-    val isCodeVisible: Boolean = false,
-    val proceedButtonState: ChangePinCodeButtonState = ChangePinCodeButtonState.PROCEED,
-    val isProceedButtonEnabled: Boolean = false,
-    val isProceedButtonLoadingVisible: Boolean = false,
-    val isErrorVisible: Boolean = false,
-    val errorType: ChangePinErrorType? = null,
-)
+sealed class ChangeExistingPinCodeUiState {
+    data object Loading: ChangeExistingPinCodeUiState()
+
+    sealed class Loaded: ChangeExistingPinCodeUiState() {
+        abstract val pinCode: String
+        abstract val errorType: ChangePinErrorType?
+
+        data class ExistedCode(
+            override val pinCode: String,
+            override val errorType: ChangePinErrorType? = null,
+        ): Loaded()
+
+        data class NewCode(
+            override val pinCode: String,
+            override val errorType: ChangePinErrorType? = null,
+        ): Loaded()
+
+        data class RepeatNewCode(
+            override val pinCode: String,
+            override val errorType: ChangePinErrorType? = null,
+            val newCode: String,
+        ): Loaded()
+
+    }
+}
+

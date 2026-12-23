@@ -178,14 +178,12 @@ fun Navigator(
                     enterTransition = { slideUpAnimation() },
                     exitTransition = { slideDownAnimation() }
                 ) {
-                    ChangeExistingPinCodeScreen(
-                        navigateBack = { navController.popBackStack() },
-                    )
+                    ChangeExistingPinCodeScreen()
                 }
                 composable<Stats>(
                     enterTransition = { slideInAnimation() },
                     exitTransition = { slideOutAnimation() }
-                ) { _ ->
+                ) {
                     StatsScreen()
                 }
             }

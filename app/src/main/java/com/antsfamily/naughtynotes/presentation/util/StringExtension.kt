@@ -90,9 +90,9 @@ fun VerificationErrorType.toStringId(): Int {
 @StringRes
 fun ChangePinCodeStep.toStringId(): Int {
     return when (this) {
-        ChangePinCodeStep.EXISTED_CODE -> R.string.change_existing_pin_code_screen_subtitle_1
-        ChangePinCodeStep.NEW_CODE -> R.string.change_existing_pin_code_screen_subtitle_2
-        ChangePinCodeStep.REPEAT_NEW_CODE -> R.string.change_existing_pin_code_screen_subtitle_3
+        ChangePinCodeStep.ExistedCode -> R.string.change_existing_pin_code_screen_subtitle_1
+        ChangePinCodeStep.NewCode -> R.string.change_existing_pin_code_screen_subtitle_2
+        is ChangePinCodeStep.RepeatNewCode -> R.string.change_existing_pin_code_screen_subtitle_3
     }
 }
 
