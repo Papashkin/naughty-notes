@@ -19,6 +19,7 @@ class NavigationManagerImpl @Inject constructor(): INavigationManager {
         launchSingleTop: Boolean,
         popUpToDestination: Route?,
         inclusive: Boolean,
+        popUpToTop: Boolean
     ) {
         _commands.emit(
             NavigationCommand.NavigateTo(
@@ -26,6 +27,7 @@ class NavigationManagerImpl @Inject constructor(): INavigationManager {
                 launchSingleTop = launchSingleTop,
                 popUpToDestination = popUpToDestination,
                 inclusive = inclusive,
+                popUpToTop = popUpToTop,
             )
         )
     }
