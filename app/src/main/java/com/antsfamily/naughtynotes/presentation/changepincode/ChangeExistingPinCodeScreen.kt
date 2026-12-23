@@ -22,9 +22,12 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.antsfamily.naughtynotes.R
+import com.antsfamily.naughtynotes.presentation.changepincode.model.ChangePinCodeButtonState
+import com.antsfamily.naughtynotes.presentation.changepincode.model.ChangePinCodeStep
+import com.antsfamily.naughtynotes.presentation.common.FullScreenLoading
 import com.antsfamily.naughtynotes.presentation.noteform.model.LoadingButton
 import com.antsfamily.naughtynotes.presentation.noteform.view.SuccessDialog
 import com.antsfamily.naughtynotes.presentation.pincode.view.PinCodeKeyboard
@@ -35,7 +38,6 @@ import com.antsfamily.naughtynotes.ui.theme.Padding
 @Composable
 fun ChangeExistingPinCodeScreen(
     viewModel: ChangeExistingPinCodeViewModel = hiltViewModel(),
-    navigateBack: () -> Unit,
 ) {
     val (isSuccessDialogVisible, setIsSuccessDialogVisible) = remember {
         mutableStateOf(false)
@@ -44,19 +46,78 @@ fun ChangeExistingPinCodeScreen(
     val state = viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
-        viewModel.navigateBackFlow.collect {
-            navigateBack()
-        }
-    }
-
-    LaunchedEffect(Unit) {
         viewModel.showSuccessfulPinSaveFlow.collect {
             setIsSuccessDialogVisible(true)
         }
     }
 
+    ChangeExistingPinCodeScreen(state.value, viewModel::sendIntent)
+
+    if (isSuccessDialogVisible) {
+        SuccessDialog {
+            setIsSuccessDialogVisible(false)
+            viewModel.sendIntent(ChangeExistingPinCodeIntent.NavigateBack)
+        }
+    }
+}
+
+@Composable
+fun ChangeExistingPinCodeScreen(
+    state: ChangeExistingPinCodeUiState,
+    onIntentReceived: (ChangeExistingPinCodeIntent) -> Unit,
+) {
+    when (state) {
+        ChangeExistingPinCodeUiState.Loading -> FullScreenLoading()
+
+        is ChangeExistingPinCodeUiState.Loaded.ExistedCode,
+        is ChangeExistingPinCodeUiState.Loaded.NewCode,
+        is ChangeExistingPinCodeUiState.Loaded.RepeatNewCode,
+            -> ChangeExistingPinCodeScreen_Loaded(
+            state = state,
+            onIntentReceived = onIntentReceived,
+        )
+    }
+}
+
+
+@Composable
+fun ChangeExistingPinCodeScreen_Loaded(
+    state: ChangeExistingPinCodeUiState.Loaded,
+    modifier: Modifier = Modifier,
+    onIntentReceived: (ChangeExistingPinCodeIntent) -> Unit,
+) {
+    val (isPinCodeVisible, setIsPinCodeVisible) = remember {
+        mutableStateOf(false)
+    }
+
+    val isPinCodeValid = remember(state.pinCode) {
+        state.pinCode.length == Constants.PIN_CODE_MAX_DIGITS
+    }
+
+    val error = state.errorType
+
+    val subtitleId =
+        when (state) {
+            is ChangeExistingPinCodeUiState.Loaded.ExistedCode -> R.string.change_existing_pin_code_screen_subtitle_1
+            is ChangeExistingPinCodeUiState.Loaded.NewCode -> R.string.change_existing_pin_code_screen_subtitle_2
+            is ChangeExistingPinCodeUiState.Loaded.RepeatNewCode -> R.string.change_existing_pin_code_screen_subtitle_3
+        }
+    val buttonState =
+        when (state) {
+            is ChangeExistingPinCodeUiState.Loaded.ExistedCode -> ChangePinCodeButtonState.PROCEED
+            is ChangeExistingPinCodeUiState.Loaded.NewCode -> ChangePinCodeButtonState.PROCEED
+            is ChangeExistingPinCodeUiState.Loaded.RepeatNewCode -> ChangePinCodeButtonState.SAVE
+        }
+
+    val currentStep =
+        when (state) {
+            is ChangeExistingPinCodeUiState.Loaded.ExistedCode -> ChangePinCodeStep.ExistedCode
+            is ChangeExistingPinCodeUiState.Loaded.NewCode -> ChangePinCodeStep.NewCode
+            is ChangeExistingPinCodeUiState.Loaded.RepeatNewCode -> ChangePinCodeStep.RepeatNewCode(state.newCode)
+        }
+
     Column(
-        modifier = Modifier
+        modifier = modifier
             .background(color = MaterialTheme.colorScheme.surface)
             .fillMaxSize()
             .padding(Padding.large),
@@ -83,22 +144,22 @@ fun ChangeExistingPinCodeScreen(
 
         Text(
             modifier = Modifier.padding(top = Padding.small),
-            text = stringResource(state.value.step.toStringId()),
+            text = stringResource(subtitleId),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium
         )
 
         PinCodeView(
             modifier = Modifier.padding(Padding.small),
-            isCodeVisible = state.value.isCodeVisible,
-            code = state.value.code,
-            isError = state.value.isErrorVisible
+            isCodeVisible = isPinCodeVisible,
+            code = state.pinCode,
+            isError = state.errorType != null,
         )
 
-        if (state.value.errorType != null) {
+        if (error != null) {
             Text(
                 modifier = Modifier.height(40.dp),
-                text = stringResource(state.value.errorType!!.toStringId()),
+                text = stringResource(error.toStringId()),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error
@@ -109,35 +170,78 @@ fun ChangeExistingPinCodeScreen(
 
         PinCodeKeyboard(
             modifier = Modifier.padding(top = Padding.large),
-            isCodeVisible = state.value.isCodeVisible,
-            onKeyClick = { viewModel.onKeyClicked(it) },
-            onDeleteClick = { viewModel.onDeleteClicked() },
-            onShowCodeClick = { viewModel.onShowCodeClicked() }
+            isCodeVisible = isPinCodeVisible,
+            onKeyClick = {
+                onIntentReceived(
+                    ChangeExistingPinCodeIntent.ChangeCode(state.pinCode.plus(it))
+                )
+            },
+            onDeleteClick = {
+                onIntentReceived(
+                    ChangeExistingPinCodeIntent.ChangeCode(state.pinCode.dropLast(1))
+                )
+            },
+            onShowCodeClick = {
+                setIsPinCodeVisible(!isPinCodeVisible)
+            }
         )
 
         Spacer(Modifier.weight(1f))
 
         LoadingButton(
-            onClick = { viewModel.onProceedClicked() },
-            enabled = state.value.isProceedButtonEnabled,
-            loading = state.value.isProceedButtonLoadingVisible
+            onClick = {
+                onIntentReceived(
+                    ChangeExistingPinCodeIntent.ProceedButtonClick(
+                        code = state.pinCode,
+                        step = currentStep,
+                    )
+                )
+            },
+            enabled = isPinCodeValid,
         ) {
             Text(
-                text = stringResource(state.value.proceedButtonState.toStringId())
+                text = stringResource(buttonState.toStringId())
             )
-        }
-    }
-
-    if (isSuccessDialogVisible) {
-        SuccessDialog {
-            setIsSuccessDialogVisible(false)
-            navigateBack()
         }
     }
 }
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-private fun PinCodeVerificationScreenPreview() {
-    ChangeExistingPinCodeScreen {}
+private fun PinCodeVerificationScreen_Preview_Step_ExistedCode() {
+    ChangeExistingPinCodeScreen_Loaded(
+        state =
+            ChangeExistingPinCodeUiState.Loaded.ExistedCode(
+                pinCode = "12",
+                errorType = null,
+            ),
+        onIntentReceived = {},
+    )
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+private fun PinCodeVerificationScreen_Preview_Step_NewCode() {
+    ChangeExistingPinCodeScreen_Loaded(
+        state =
+            ChangeExistingPinCodeUiState.Loaded.NewCode(
+                pinCode = "112",
+                errorType = null,
+            ),
+        onIntentReceived = {},
+    )
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+private fun PinCodeVerificationScreen_Preview_Step_RepeatNewCode() {
+    ChangeExistingPinCodeScreen_Loaded(
+        state =
+            ChangeExistingPinCodeUiState.Loaded.RepeatNewCode(
+                pinCode = "9831",
+                errorType = null,
+                newCode = "1123",
+            ),
+        onIntentReceived = {},
+    )
 }

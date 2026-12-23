@@ -1,8 +1,7 @@
 package com.antsfamily.naughtynotes.presentation.changepincode.model
 
-enum class ChangePinCodeStep {
-    EXISTED_CODE,
-    NEW_CODE,
-    REPEAT_NEW_CODE,
-    ;
+sealed class ChangePinCodeStep {
+    data object ExistedCode : ChangePinCodeStep()
+    data object NewCode : ChangePinCodeStep()
+    data class RepeatNewCode(val code: String) : ChangePinCodeStep()
 }
