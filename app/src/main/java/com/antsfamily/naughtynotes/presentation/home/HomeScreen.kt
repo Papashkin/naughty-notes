@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.antsfamily.naughtynotes.R
+import com.antsfamily.naughtynotes.presentation.common.FullScreenError
 import com.antsfamily.naughtynotes.presentation.home.view.HomeContentLoadingView
 import com.antsfamily.naughtynotes.presentation.home.view.HomeContentView
 import com.antsfamily.naughtynotes.ui.theme.Padding
@@ -47,6 +48,7 @@ fun HomeScreen(
         HomeHeader(viewModel::handleIntent)
         when (val uiState = state.value) {
             is HomeUiState.Loading -> HomeContentLoadingView()
+            is HomeUiState.Error -> FullScreenError(type = uiState.type)
             is HomeUiState.Content -> HomeContentView(uiState, viewModel::handleIntent)
         }
     }

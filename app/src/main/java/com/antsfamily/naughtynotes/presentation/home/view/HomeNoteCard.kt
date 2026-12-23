@@ -97,7 +97,7 @@ fun HomeNoteCard(
             Text(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(Padding.small),
+                    .padding(Padding.regular),
                 text = note.date.formatToString(),
                 style = MaterialTheme.typography.labelSmall,
             )
