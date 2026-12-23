@@ -8,6 +8,9 @@ import com.antsfamily.domain.VerifyAppLockedUseCase
 import com.antsfamily.domain.model.ErrorType
 import com.antsfamily.domain.model.UseCaseResult
 import com.antsfamily.domain.model.toType
+import com.antsfamily.naughtynotes.design.navigation.Home
+import com.antsfamily.naughtynotes.design.navigation.INavigationManager
+import com.antsfamily.naughtynotes.design.navigation.PinCodeVerification
 import com.antsfamily.naughtynotes.presentation.util.toMinutesString
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
@@ -21,14 +24,8 @@ import javax.inject.Inject
 class SplashViewModel @Inject constructor(
     private val verifyAppLockedUseCase: VerifyAppLockedUseCase,
     private val getSecuritySettingsUseCase: GetSecuritySettingsUseCase,
+    private val navigationManager: INavigationManager,
 ) : ViewModel() {
-
-    private val _navigationToHomeFlow = MutableSharedFlow<Unit>()
-    val navigationToHomeFlow: SharedFlow<Unit> = _navigationToHomeFlow.asSharedFlow()
-
-    private val _navigationToPinVerificationFlow = MutableSharedFlow<Unit>()
-    val navigationToPinVerificationFlow: SharedFlow<Unit> =
-        _navigationToPinVerificationFlow.asSharedFlow()
 
     private val _showAppLockSnackbarFlow = MutableSharedFlow<String>()
     val showAppLockSnackbarFlow: SharedFlow<String> = _showAppLockSnackbarFlow.asSharedFlow()
@@ -47,24 +44,23 @@ class SplashViewModel @Inject constructor(
 
     fun onBiometricSucceed() {
         viewModelScope.launch {
-            _navigationToHomeFlow.emit(Unit)
+            navigationManager.navigateTo(Home, popUpToTop = true)
         }
     }
 
     fun onBiometricFailed() {
         viewModelScope.launch {
             if (isPinAvailable) {
-                _navigationToPinVerificationFlow.emit(Unit)
+                navigationManager.navigateTo(PinCodeVerification, popUpToTop = true)
             } else {
-                _navigationToHomeFlow.emit(Unit)
+                navigationManager.navigateTo(Home, popUpToTop = true)
             }
         }
     }
 
     private fun verifyAppLocked() = viewModelScope.launch {
         delay(SPLASH_SCREEN_ANIMATION_DURATION.toLong())
-        val result = verifyAppLockedUseCase()
-        when (result) {
+        when (val result = verifyAppLockedUseCase()) {
             is UseCaseResult.Success -> handleVerifyAppLockedSuccessResult(result.data)
             is UseCaseResult.Error -> handleVerifyAppLockedErrorResult(result.exception)
         }
@@ -102,9 +98,9 @@ class SplashViewModel @Inject constructor(
             isPinAvailable = result.isPinEnabled
             _showBiometricPromptFlow.emit(Unit)
         } else if (result.isPinEnabled) {
-            _navigationToPinVerificationFlow.emit(Unit)
+            navigationManager.navigateTo(PinCodeVerification, popUpToTop = true)
         } else {
-            _navigationToHomeFlow.emit(Unit)
+            navigationManager.navigateTo(Home, popUpToTop = true)
         }
     }
 

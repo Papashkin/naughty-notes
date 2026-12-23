@@ -30,8 +30,6 @@ const val SPLASH_SCREEN_ANIMATION_DURATION = 1000
 @Composable
 fun SplashScreen(
     viewModel: SplashViewModel = hiltViewModel(),
-    navigateToHome: () -> Unit,
-    navigateToCheckPin: () -> Unit,
     showLockSnackbar: (String) -> Unit,
     showErrorSnackbar: (ErrorType) -> Unit,
 ) {
@@ -46,16 +44,6 @@ fun SplashScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        viewModel.navigationToHomeFlow.collect {
-            navigateToHome()
-        }
-    }
-    LaunchedEffect(Unit) {
-        viewModel.navigationToPinVerificationFlow.collect {
-            navigateToCheckPin()
-        }
-    }
     LaunchedEffect(Unit) {
         viewModel.showAppLockSnackbarFlow.collect {
             showLockSnackbar(it)

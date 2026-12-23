@@ -9,6 +9,7 @@ sealed class NavigationCommand {
         val launchSingleTop: Boolean = false,
         val popUpToDestination: Route? = null,
         val inclusive: Boolean = false,
+        val popUpToTop: Boolean = false,
     ) : NavigationCommand()
 
     data object PopBackStack : NavigationCommand()
@@ -22,6 +23,7 @@ interface INavigationManager {
         launchSingleTop: Boolean = false,
         popUpToDestination: Route? = null,
         inclusive: Boolean = false,
+        popUpToTop: Boolean = false,
     )
 
     suspend fun navigateBack()

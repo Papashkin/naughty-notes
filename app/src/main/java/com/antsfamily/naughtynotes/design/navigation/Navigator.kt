@@ -58,6 +58,14 @@ fun Navigator(
                             popUpTo(popDestination) {
                                 inclusive = command.inclusive
                             }
+                        } ?: run {
+                            if (command.popUpToTop) {
+                                navController.currentBackStackEntry?.destination?.route?.let { currentRoute ->
+                                    popUpTo(currentRoute) {
+                                        inclusive = true
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -81,12 +89,6 @@ fun Navigator(
             ) {
                 composable<Splash> { _ ->
                     SplashScreen(
-                        navigateToHome = {
-                            navController.navigate(Home) { popUpToTop(navController) }
-                        },
-                        navigateToCheckPin = {
-                            navController.navigate(PinCodeVerification) { popUpToTop(navController) }
-                        },
                         showLockSnackbar = {
                             scope.launch {
                                 snackbarHostState
