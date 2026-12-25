@@ -20,7 +20,7 @@ data class AllNotes(val dateEpoch: Long): Route()
 data object Settings: Route()
 
 @Serializable
-data object PinCodeVerification: Route()
+data object Authentication: Route()
 
 @Serializable
 data object ChangeExistingPinCode: Route()
