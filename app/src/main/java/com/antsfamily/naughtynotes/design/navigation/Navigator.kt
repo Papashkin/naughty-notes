@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.navigation.NavBackStackEntry
@@ -27,6 +28,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.antsfamily.naughtynotes.R
 import com.antsfamily.naughtynotes.presentation.allnotes.AllNotesScreen
+import com.antsfamily.naughtynotes.presentation.authentication.AuthenticationScreen
 import com.antsfamily.naughtynotes.presentation.changepincode.ChangeExistingPinCodeScreen
 import com.antsfamily.naughtynotes.presentation.home.HomeScreen
 import com.antsfamily.naughtynotes.presentation.noteform.NoteFormScreen
@@ -34,7 +36,6 @@ import com.antsfamily.naughtynotes.presentation.settings.SettingsScreen
 import com.antsfamily.naughtynotes.presentation.splash.SplashScreen
 import com.antsfamily.naughtynotes.presentation.stats.StatsScreen
 import com.antsfamily.naughtynotes.presentation.util.toStringId
-import com.antsfamily.naughtynotes.presentation.verifypincode.PinCodeVerificationScreen
 import kotlinx.coroutines.launch
 
 @Composable
@@ -43,7 +44,7 @@ fun Navigator(
 ) {
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
@@ -93,7 +94,7 @@ fun Navigator(
                             scope.launch {
                                 snackbarHostState
                                     .showSnackbar(
-                                        message = context.getString(
+                                        message = resources.getString(
                                             R.string.splash_screen_too_many_incorrect_attempts,
                                             it
                                         ),
@@ -105,25 +106,21 @@ fun Navigator(
                             scope.launch {
                                 snackbarHostState
                                     .showSnackbar(
-                                        message = context.getString(it.toStringId()),
+                                        message = resources.getString(it.toStringId()),
                                         duration = SnackbarDuration.Short
                                     )
                             }
                         }
                     )
                 }
-                composable<PinCodeVerification>(
+                composable<Authentication>(
                     enterTransition = { slideUpAnimation() },
                     exitTransition = { slideDownAnimation() }
                 ) { _ ->
                     BackHandler(true) {
                         //no-op
                     }
-                    PinCodeVerificationScreen(
-                        navigateToHome = {
-                            navController.navigate(Home) { popUpToTop(navController) }
-                        },
-                    )
+                    AuthenticationScreen()
                 }
                 composable<Home> { _ ->
                     BackHandler(true) {
@@ -147,7 +144,7 @@ fun Navigator(
                             scope.launch {
                                 snackbarHostState
                                     .showSnackbar(
-                                        message = context.getString(it.toStringId()),
+                                        message = resources.getString(it.toStringId()),
                                         duration = SnackbarDuration.Short
                                     )
                             }

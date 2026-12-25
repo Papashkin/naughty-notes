@@ -8,9 +8,9 @@ import com.antsfamily.domain.VerifyAppLockedUseCase
 import com.antsfamily.domain.model.ErrorType
 import com.antsfamily.domain.model.UseCaseResult
 import com.antsfamily.domain.model.toType
+import com.antsfamily.naughtynotes.design.navigation.Authentication
 import com.antsfamily.naughtynotes.design.navigation.Home
 import com.antsfamily.naughtynotes.design.navigation.INavigationManager
-import com.antsfamily.naughtynotes.design.navigation.PinCodeVerification
 import com.antsfamily.naughtynotes.presentation.util.toMinutesString
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
@@ -51,7 +51,7 @@ class SplashViewModel @Inject constructor(
     fun onBiometricFailed() {
         viewModelScope.launch {
             if (isPinAvailable) {
-                navigationManager.navigateTo(PinCodeVerification, popUpToTop = true)
+                navigationManager.navigateTo(Authentication, popUpToTop = true)
             } else {
                 navigationManager.navigateTo(Home, popUpToTop = true)
             }
@@ -98,7 +98,7 @@ class SplashViewModel @Inject constructor(
             isPinAvailable = result.isPinEnabled
             _showBiometricPromptFlow.emit(Unit)
         } else if (result.isPinEnabled) {
-            navigationManager.navigateTo(PinCodeVerification, popUpToTop = true)
+            navigationManager.navigateTo(Authentication, popUpToTop = true)
         } else {
             navigationManager.navigateTo(Home, popUpToTop = true)
         }

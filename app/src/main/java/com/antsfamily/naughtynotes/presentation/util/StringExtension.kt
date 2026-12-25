@@ -5,6 +5,7 @@ import com.antsfamily.domain.model.ErrorType
 import com.antsfamily.domain.model.PracticeLocation
 import com.antsfamily.domain.model.PracticeType
 import com.antsfamily.naughtynotes.R
+import com.antsfamily.naughtynotes.presentation.authentication.model.AuthenticationErrorType
 import com.antsfamily.naughtynotes.presentation.changepincode.model.ChangePinCodeButtonState
 import com.antsfamily.naughtynotes.presentation.changepincode.model.ChangePinCodeStep
 import com.antsfamily.naughtynotes.presentation.changepincode.model.ChangePinErrorType
@@ -17,7 +18,6 @@ import com.antsfamily.naughtynotes.presentation.noteform.model.chip.ChipType
 import com.antsfamily.naughtynotes.presentation.stats.model.StatChipType
 import com.antsfamily.naughtynotes.presentation.stats.model.StatInfoType
 import com.antsfamily.naughtynotes.presentation.stats.model.TimeFrameItem
-import com.antsfamily.naughtynotes.presentation.verifypincode.model.VerificationErrorType
 
 @StringRes
 fun PracticeType.toStringId(): Int {
@@ -79,11 +79,11 @@ fun NoteFormType.toStringId(): Int = when (this) {
 }
 
 @StringRes
-fun VerificationErrorType.toStringId(): Int {
+fun AuthenticationErrorType.toStringId(): Int {
     return when (this) {
-        VerificationErrorType.FIRST_ATTEMPT -> R.string.pin_code_verification_screen_error_first_attempt
-        VerificationErrorType.SECOND_ATTEMPT -> R.string.pin_code_verification_screen_error_second_attempt
-        VerificationErrorType.LAST_ATTEMPT -> R.string.pin_code_verification_screen_error_last_attempt
+        AuthenticationErrorType.FIRST_ATTEMPT -> R.string.pin_code_verification_screen_error_first_attempt
+        AuthenticationErrorType.SECOND_ATTEMPT -> R.string.pin_code_verification_screen_error_second_attempt
+        AuthenticationErrorType.LAST_ATTEMPT -> R.string.pin_code_verification_screen_error_last_attempt
     }
 }
 
