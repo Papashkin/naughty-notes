@@ -71,7 +71,6 @@ private fun AllNotesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
             .navigationBarsPadding()
             .background(color = MaterialTheme.colorScheme.surface),
     ) {
