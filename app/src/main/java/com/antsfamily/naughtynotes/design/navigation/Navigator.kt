@@ -15,18 +15,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavController
-import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.antsfamily.naughtynotes.R
 import com.antsfamily.naughtynotes.presentation.allnotes.AllNotesScreen
 import com.antsfamily.naughtynotes.presentation.authentication.AuthenticationScreen
 import com.antsfamily.naughtynotes.presentation.changepincode.ChangeExistingPinCodeScreen
@@ -89,29 +85,7 @@ fun Navigator(
                 startDestination = Splash
             ) {
                 composable<Splash> { _ ->
-                    SplashScreen(
-                        showLockSnackbar = {
-                            scope.launch {
-                                snackbarHostState
-                                    .showSnackbar(
-                                        message = resources.getString(
-                                            R.string.splash_screen_too_many_incorrect_attempts,
-                                            it
-                                        ),
-                                        duration = SnackbarDuration.Short
-                                    )
-                            }
-                        },
-                        showErrorSnackbar = {
-                            scope.launch {
-                                snackbarHostState
-                                    .showSnackbar(
-                                        message = resources.getString(it.toStringId()),
-                                        duration = SnackbarDuration.Short
-                                    )
-                            }
-                        }
-                    )
+                    SplashScreen()
                 }
                 composable<Authentication>(
                     enterTransition = { slideUpAnimation() },
@@ -188,12 +162,6 @@ fun Navigator(
             }
         }
     )
-}
-
-fun NavOptionsBuilder.popUpToTop(navController: NavController) {
-    popUpTo(navController.currentBackStackEntry?.destination?.route ?: return) {
-        inclusive = true
-    }
 }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.slideUpAnimation() =

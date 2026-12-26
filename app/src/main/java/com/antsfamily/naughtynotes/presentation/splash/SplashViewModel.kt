@@ -5,13 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.antsfamily.domain.GetSecuritySettingsUseCase
 import com.antsfamily.domain.VerifyAppLockedUseCase
-import com.antsfamily.domain.model.ErrorType
 import com.antsfamily.domain.model.UseCaseResult
 import com.antsfamily.domain.model.toType
 import com.antsfamily.naughtynotes.design.navigation.Authentication
 import com.antsfamily.naughtynotes.design.navigation.Home
 import com.antsfamily.naughtynotes.design.navigation.INavigationManager
-import com.antsfamily.naughtynotes.presentation.util.toMinutesString
+import com.antsfamily.naughtynotes.presentation.notification.IAppNotificationManager
+import com.antsfamily.naughtynotes.presentation.notification.NotificationType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -19,19 +19,15 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 
 @HiltViewModel
 class SplashViewModel @Inject constructor(
     private val verifyAppLockedUseCase: VerifyAppLockedUseCase,
     private val getSecuritySettingsUseCase: GetSecuritySettingsUseCase,
     private val navigationManager: INavigationManager,
+    private val notificationManager: IAppNotificationManager,
 ) : ViewModel() {
-
-    private val _showAppLockSnackbarFlow = MutableSharedFlow<String>()
-    val showAppLockSnackbarFlow: SharedFlow<String> = _showAppLockSnackbarFlow.asSharedFlow()
-
-    private val _showErrorSnackbarFlow = MutableSharedFlow<ErrorType>()
-    val showErrorSnackbarFlow: SharedFlow<ErrorType> = _showErrorSnackbarFlow.asSharedFlow()
 
     private val _showBiometricPromptFlow = MutableSharedFlow<Unit>()
     val showBiometricPromptFlow: SharedFlow<Unit> = _showBiometricPromptFlow.asSharedFlow()
@@ -76,11 +72,15 @@ class SplashViewModel @Inject constructor(
     }
 
     private suspend fun handleVerifyAppLockedErrorResult(e: Exception) {
-        _showErrorSnackbarFlow.emit(e.toType())
+        notificationManager.showNotification(
+            type = NotificationType.Error(e.toType()),
+        )
     }
 
     private suspend fun handleAppIsLocked(remainTime: Long) {
-        _showAppLockSnackbarFlow.emit(remainTime.toMinutesString())
+        notificationManager.showNotification(
+            type = NotificationType.ToManyAttempts(remainTime),
+        )
     }
 
     private suspend fun getSecuritySettings() {
