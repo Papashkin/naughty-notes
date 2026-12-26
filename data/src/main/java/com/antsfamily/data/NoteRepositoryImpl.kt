@@ -24,7 +24,7 @@ class NoteRepositoryImpl @Inject constructor(
                 record.map { it.toModel() }
             }
 
-    override suspend fun subscribeToNotesOnDate(date: LocalDate): Flow<List<NoteModel>> =
+    override fun subscribeToNotesOnDate(date: LocalDate): Flow<List<NoteModel>> =
         dao.getNotesOnDateFlow(date)
             .flowOn(Dispatchers.IO)
             .map { record ->

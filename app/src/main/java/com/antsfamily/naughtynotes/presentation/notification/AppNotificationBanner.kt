@@ -66,6 +66,12 @@ fun AppNotificationBanner(
                     MaterialTheme.colorScheme.onErrorContainer,
                     R.drawable.ic_error,
                 )
+
+                is NotificationType.NoteDeleted -> Triple(
+                    MaterialTheme.colorScheme.secondaryContainer,
+                    MaterialTheme.colorScheme.onSecondaryContainer,
+                    R.drawable.ic_check,
+                )
             }
 
             Surface(
@@ -101,6 +107,7 @@ fun AppNotificationBanner(
                                     R.string.splash_screen_too_many_incorrect_attempts,
                                     type.remainingTime.toMinutesString(),
                                 )
+                                is NotificationType.NoteDeleted -> stringResource(R.string.all_notes_screen_snackbar_note_deleted)
                             },
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
@@ -108,7 +115,8 @@ fun AppNotificationBanner(
                     )
 
                     // UNDO / ACTION BUTTON
-                    if (item.actionText != null && item.onAction != null) {
+                    val actionTitle = resolveActionTitle(item.type)
+                    if ( actionTitle != null && item.onAction != null) {
                         TextButton(
                             onClick = {
                                 item.onAction.invoke()
@@ -116,7 +124,7 @@ fun AppNotificationBanner(
                             }
                         ) {
                             Text(
-                                text = item.actionText,
+                                text = actionTitle,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = contentColor,
@@ -136,3 +144,13 @@ fun AppNotificationBanner(
         }
     }
 }
+
+@Composable
+private fun resolveActionTitle(
+    notificationType: NotificationType
+): String? =
+    when (notificationType) {
+        is NotificationType.Error -> null
+        is NotificationType.NoteDeleted -> stringResource(R.string.all_notes_screen_snackbar_undo)
+        is NotificationType.ToManyAttempts -> null
+    }

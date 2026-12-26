@@ -23,7 +23,6 @@ interface IAppNotificationManager {
 
     suspend fun showNotification(
         type: NotificationType,
-        actionText: String? = null,
         onAction: (() -> Unit)? = null,
     )
 
@@ -55,13 +54,11 @@ class AppNotificationManagerImpl @Inject constructor(
 
     override suspend fun showNotification(
         type: NotificationType,
-        actionText: String?,
         onAction: (() -> Unit)?,
     ) {
         showNotification(
             AppNotification(
                 type = type,
-                actionText = actionText,
                 onAction = onAction,
             )
         )

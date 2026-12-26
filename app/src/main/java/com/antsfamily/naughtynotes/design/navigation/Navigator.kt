@@ -131,14 +131,7 @@ fun Navigator(
                 ) { entry ->
                     val data = entry.toRoute<AllNotes>()
                     AllNotesScreen(
-                        snackbarHostState = snackbarHostState,
                         epoch = data.dateEpoch,
-                        navigateBack = { navController.popBackStack() },
-                        navigateToNoteForm = {
-                            navController.navigate(NoteForm(data.dateEpoch, it)) {
-                                launchSingleTop = true
-                            }
-                        }
                     )
                 }
                 composable<Settings>(

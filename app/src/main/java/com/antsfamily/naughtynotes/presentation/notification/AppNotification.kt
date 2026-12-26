@@ -17,11 +17,14 @@ sealed class NotificationType {
         val type: ErrorType,
         override val duration: Duration = 3.seconds,
     ) : NotificationType()
+
+    data class NoteDeleted(
+        override val duration: Duration = 5.seconds,
+    ) : NotificationType()
 }
 
 data class AppNotification(
     val id: String = UUID.randomUUID().toString(),
     val type: NotificationType,
-    val actionText: String? = null,
     val onAction: (() -> Unit)? = null,
 )
