@@ -30,8 +30,6 @@ const val SPLASH_SCREEN_ANIMATION_DURATION = 1000
 @Composable
 fun SplashScreen(
     viewModel: SplashViewModel = hiltViewModel(),
-    showLockSnackbar: (String) -> Unit,
-    showErrorSnackbar: (ErrorType) -> Unit,
 ) {
     val launcher = rememberAuthenticationLauncher { result ->
         when (result) {
@@ -44,16 +42,6 @@ fun SplashScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        viewModel.showAppLockSnackbarFlow.collect {
-            showLockSnackbar(it)
-        }
-    }
-    LaunchedEffect(Unit) {
-        viewModel.showErrorSnackbarFlow.collect {
-            showErrorSnackbar(it)
-        }
-    }
     LaunchedEffect(Unit) {
         viewModel.showBiometricPromptFlow.collect {
             launcher.launch(

@@ -1,5 +1,7 @@
-package com.antsfamily.naughtynotes.design.navigation
+package com.antsfamily.naughtynotes.di
 
+import com.antsfamily.naughtynotes.design.navigation.INavigationManager
+import com.antsfamily.naughtynotes.design.navigation.NavigationManagerImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
