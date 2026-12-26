@@ -38,6 +38,9 @@ val PREVIEW_NOTES = listOf(
         listOf(
             PracticeType.ANAL,
             PracticeType.ORAL,
+            PracticeType.TRIBADISM,
+            PracticeType.THREESOME,
+            PracticeType.MASTURBATION,
         ),
         PracticeLocation.SHOWER,
         isProtected = true,
